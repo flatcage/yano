@@ -51,9 +51,9 @@ pre{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;overflow-
 const K='mission_rand_v1',$=id=>document.getElementById(id);
 let S,IMG='',tab='d';
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
-S=Object.assign({missions:[],cur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null},S||{});
+S=Object.assign({missions:[],msgs:{ok:[],bad:[]},note:null,cur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null},S||{});
 try{IMG=localStorage.getItem(K+'_img')||''}catch(e){}
-const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const save=q=>{if(!q)S.ts=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(!q)push()};
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -76,19 +76,20 @@ function checkDays(){
     if(missed>=S.cfg.thr)addPen(S.cfg.dpen,nx+' 미션 '+missed+'개 미수행');
     c=nx;
   }
-  S.checked=c;save();
+  if(c!==S.checked){S.checked=c;save()}
 }
 /* missions */
 function draw(){
   if(!S.missions.length)return toast('먼저 미션을 추가해 주세요');
   let p=S.missions;if(p.length>1&&S.last)p=p.filter(x=>x.t!==S.last);
   const m=p[Math.floor(Math.random()*p.length)];S.last=m.t;
-  S.cur={t:m.t,m:m.m,rem:m.m*60000,end:0,run:false};save();render();
+  S.note=null;S.cur={t:m.t,m:m.m,rem:m.m*60000,end:0,run:false};save();render();
 }
 function toggle(){const c=S.cur,n=Date.now();if(c.run){c.rem=Math.max(0,c.end-n);c.run=false}else{c.end=n+c.rem;c.run=true}save();render()}
 const remNow=()=>S.cur.run?Math.max(0,S.cur.end-Date.now()):S.cur.rem;
-function done(){if(S.cur.m>0&&remNow()>0)return;L().done++;S.cur=null;save();render();toast('미션 완수!')}
-function giveup(){L().fail++;S.cur=null;addPen(S.cfg.pen,'미션 포기');save();render()}
+function setNote(k){const a=S.msgs[k];S.note=a.length?{k,t:a[Math.floor(Math.random()*a.length)]}:null}
+function done(){if(S.cur.m>0&&remNow()>0)return;L().done++;S.cur=null;setNote('ok');save();render();if(!S.note)toast('미션 완수!')}
+function giveup(){L().fail++;S.cur=null;setNote('bad');addPen(S.cfg.pen,'미션 포기');save();render()}
 function del(i){S.missions.splice(i,1);save();render()}
 function bulk(){
   const lines=$('bt').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;
@@ -97,11 +98,37 @@ function bulk(){
     if(t){S.missions.push({t,m});n++}});
   save();render();toast(n+'개 추가됨');
 }
+const expTxt=()=>S.missions.map(m=>m.t+(m.m?' | '+m.m:'')).join('\n');
+function exp(){const t=expTxt();if(!t)return toast('내보낼 미션이 없어요');
+  const fb=()=>{const e=$('ex');e.select();try{document.execCommand('copy');toast('복사됨')}catch(_){toast('텍스트를 직접 복사해 주세요')}};
+  try{navigator.clipboard.writeText(t).then(()=>toast('복사됨'),fb)}catch(e){fb()}}
+function addMsg(k){const a=$('mg_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean);S.msgs[k].push(...a);save();render();toast(a.length+'개 추가됨')}
+function delMsg(k,i){S.msgs[k].splice(i,1);save();render()}
+const msgBox=(k,n)=>`<div class="card"><b>${n} 시 메시지 ${S.msgs[k].length}개</b><p class="mu">줄마다 하나씩 추가하면 랜덤으로 나와요.</p><ul>`+S.msgs[k].map((t,i)=>`<li class="m"><span>${esc(t)}</span><button class="b d" style="flex:0;min-width:0;padding:6px 10px" onclick="delMsg('${k}',${i})">삭제</button></li>`).join('')+`</ul><textarea id="mg_${k}" style="min-height:70px;margin-top:8px"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="addMsg('${k}')">추가</button></div>`;
+/* sync */
+let SY={},pt;try{SY=JSON.parse(localStorage.getItem(K+'_sync'))||{}}catch(e){}
+const saveSY=()=>{try{localStorage.setItem(K+'_sync',JSON.stringify(SY))}catch(e){}};
+const pack=()=>JSON.stringify({S,IMG});
+const H=()=>({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','Content-Type':'application/json'});
+const sm=t=>{SY.msg=t;if($('sy'))$('sy').textContent=t};
+function apply(o){S=Object.assign({missions:[],msgs:{ok:[],bad:[]},note:null,cur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null},o.S);IMG=o.IMG||'';try{localStorage.setItem(K+'_img',IMG)}catch(e){}save(true)}
+function push(now){if(!SY.token)return;clearTimeout(pt);pt=setTimeout(doPush,now?0:3000)}
+async function doPush(){try{const f={'mission.json':{content:pack()}},u='https://api.github.com/gists';
+  const r=SY.id?await fetch(u+'/'+SY.id,{method:'PATCH',headers:H(),body:JSON.stringify({files:f})}):await fetch(u,{method:'POST',headers:H(),body:JSON.stringify({description:'random-mission',public:false,files:f})});
+  if(!r.ok)throw 0;const j=await r.json();if(!SY.id)SY.id=j.id;saveSY();if($('si'))$('si').value=SY.id;sm('올림 '+new Date().toLocaleTimeString())}catch(e){sm('동기화 실패 (토큰/네트워크 확인)')}}
+async function pull(force){if(!SY.token||!SY.id)return;try{const r=await fetch('https://api.github.com/gists/'+SY.id,{headers:H()});if(!r.ok)throw 0;const j=await r.json(),f=j.files['mission.json'];
+  const o=JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content);
+  if(force||((o.S&&o.S.ts)||0)>(S.ts||0)){apply(o);render();toast('다른 기기 데이터를 불러왔어요')}else sm('최신 상태예요')}catch(e){if(force)toast('불러오기 실패 (토큰/ID 확인)')}}
+function rd(){SY.token=$('sk').value.trim();SY.id=$('si').value.trim();saveSY();if(!SY.token){toast('토큰을 입력해 주세요');return false}return true}
+function syncOn(){if(rd())SY.id?pull(true):push(true)}
+function syncPush(){if(rd()){if(!SY.id)return toast('Gist ID가 없어요. 연결을 먼저 눌러 주세요');push(true)}}
+function bkSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='mission-backup-'+today()+'.json';a.click()}
+function bkLoad(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));save();render();toast('불러왔어요')}catch(e){toast('파일 형식이 올바르지 않아요')}};r.readAsText(f)}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);IMG=c.toDataURL('image/jpeg',.8);
-  try{localStorage.setItem(K+'_img',IMG)}catch(e){toast('이미지 저장 실패(용량 초과)')}render()};im.src=r.result};r.readAsDataURL(f)}
+  try{localStorage.setItem(K+'_img',IMG)}catch(e){toast('이미지 저장 실패(용량 초과)')}save();render()};im.src=r.result};r.readAsDataURL(f)}
 function gstart(){
   const v=id=>Math.max(0,parseFloat($(id).value)||0),ms=v('gd')*864e5+v('gh')*36e5+v('gm')*6e4;
   if(ms<=0)return toast('기간을 입력해 주세요');
@@ -115,6 +142,7 @@ function render(){
   $('nav').innerHTML=[['d','뽑기'],['l','목록'],['t','타이머'],['s','설정']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${n}</button>`).join('');
   const c=S.cur,l=L();let h='';
   if(tab==='d'){
+    if(!c&&S.note)h+=`<div class="card" style="border-color:var(--${S.note.k==='ok'?'ok':'bad'})"><div class="mu">${S.note.k==='ok'?'완수':'포기'}</div><div class="big" style="margin-bottom:0">${esc(S.note.t)}</div></div>`;
     h+=`<div class="card"><div class="mu">오늘 완수 ${l.done} / ${S.cfg.goal} · 포기 ${l.fail}</div>`;
     if(c){
       h+=`<div class="big">${esc(c.t)}</div>`;
@@ -127,7 +155,9 @@ function render(){
   if(tab==='l'){
     h+=`<div class="card"><b>미션 ${S.missions.length}개</b><ul>`+S.missions.map((m,i)=>`<li class="m"><span>${esc(m.t)} <span class="mu">${m.m?m.m+'분':''}</span></span><button class="b d" style="flex:0;min-width:0;padding:6px 10px" onclick="del(${i})">삭제</button></li>`).join('')+`</ul></div>
     <div class="card"><b>텍스트로 일괄 추가</b><p class="mu">한 줄에 미션 하나. 타이머가 필요하면 뒤에 | 와 분 단위 숫자를 적어요.</p>
-    <pre>물 한 잔 마시기\n스쿼트 30개 | 5\n책 읽기 | 20</pre><textarea id="bt" placeholder="미션 내용 | 분"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="bulk()">추가</button></div>`;
+    <pre>물 한 잔 마시기\n스쿼트 30개 | 5\n책 읽기 | 20</pre><textarea id="bt" placeholder="미션 내용 | 분"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="bulk()">추가</button></div>
+    <div class="card"><b>미션 내보내기</b><p class="mu">일괄 추가와 같은 형식으로 복사돼요.</p><button class="b p" style="width:100%" onclick="exp()">전체 복사</button><textarea id="ex" readonly style="margin-top:8px">${esc(expTxt())}</textarea></div>
+    ${msgBox('ok','완수')}${msgBox('bad','포기')}`;
   }
   if(tab==='t'){
     const g=S.g;
@@ -143,7 +173,12 @@ function render(){
   }
   if(tab==='s'){
     const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
-    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수','개 이상 못 하면 하루 지났을 때 벌칙')}</div>`;
+    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수','개 이상 못 하면 하루 지났을 때 벌칙')}</div>
+    <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
+    <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
+    <label>Gist ID</label><input id="si" value="${esc(SY.id||'')}">
+    <div class="row" style="margin-top:10px"><button class="b p" onclick="syncOn()">연결</button><button class="b" onclick="syncPush()">지금 올리기</button></div><div class="mu" id="sy" style="margin-top:6px">${esc(SY.msg||'')}</div>
+    <label>백업 파일</label><div class="row"><button class="b" onclick="bkSave()">파일 저장</button><button class="b" onclick="$('bf').click()">파일 불러오기</button><input id="bf" type="file" accept=".json" hidden onchange="bkLoad(this.files[0])"></div></div>`;
   }
   $('v').innerHTML=h;tick();
 }
@@ -160,7 +195,7 @@ function tick(){
     const r=remNow();if($('mt'))$('mt').textContent=fmt(r);if($('bc'))$('bc').disabled=r>0;
   }
 }
-render();setInterval(tick,500);
+render();setInterval(tick,500);pull();document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 </script>
 </body>
 </html>
