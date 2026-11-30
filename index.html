@@ -124,11 +124,11 @@ function syncOn(){if(rd())SY.id?pull(true):push(true)}
 function syncPush(){if(rd()){if(!SY.id)return toast('Gist ID가 없어요. 연결을 먼저 눌러 주세요');push(true)}}
 function bkSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='mission-backup-'+today()+'.json';a.click()}
 function bkLoad(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));save();render();toast('불러왔어요')}catch(e){toast('파일 형식이 올바르지 않아요')}};r.readAsText(f)}
-const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10},S.cfg);S.locks=S.locks||[];S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
-const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d};
+const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8},S.cfg);S.locks=S.locks||[];S.segs=S.segs||[];if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
+const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d;const s=S.segs.find(x=>!x.e);if(s)s.e=Date.now()};
 let sel=today(),cm=new Date();cm.setDate(1);
 const cmv=n=>{cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);render()};
-function lockedOn(d){const g=S.g,run=g.st==='run';return S.locks.some(l=>{const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})}
+function lockedOn(d){const g=S.g,run=g.st==='run';const thr=S.cfg.swh*36e5,now=Date.now();return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||S.segs.some(s=>(s.e||now)-s.s>=thr&&d>=dk(new Date(s.s))&&d<=dk(new Date(s.e||now)))}
 function cal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),t=today();
   let cells='',cnt=0;
@@ -156,13 +156,16 @@ function calPop(){
   if(!pop)return '';
   const lk=lockedOn(sel),man=S.locks.some(l=>l.m==='manual'&&l.e&&sel>=l.s&&sel<=l.e),lg=S.log[sel]||{done:0,fail:0};
   return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this){pop=false;render()}'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))'><div style='display:flex;justify-content:space-between;align-items:center'><b style='font-size:18px'>${sel.replace(/-/g,'.')}</b><span class='mu'>${lk?'🔒 잠금일':'잠금 아님'}</span></div><div class='mu'>완수 ${lg.done} · 포기 ${lg.fail}</div><label>비고</label><textarea style='min-height:90px' placeholder='이 날의 비고' oninput='setDn(this.value)'>${esc(S.notes[sel]||'')}</textarea><div class='row' style='margin-top:10px'><button class='b' ${lk&&!man?'disabled':''} onclick='toggleLock()'>${man?'🔓 이 날 잠금 해제':lk?'타이머·스탑워치 잠금일':'🔒 이 날 잠금 추가'}</button><button class='b p' onclick='pop=false;render()'>닫기</button></div></div></div>`}
+const swEl=()=>Math.max(0,S.g.acc+(S.g.run?Date.now()-S.g.seg:0));
+function swToggle(){const g=S.g,n=Date.now();if(g.run){g.acc+=n-g.seg;g.run=false;const s=S.segs.find(x=>!x.e);if(s)s.e=n}else{g.seg=n;g.run=true;S.segs.push({s:n,e:null})}save();render()}
+function swAdd(){const ms=((parseFloat($('ah').value)||0)*60+(parseFloat($('am').value)||0))*60000;if(!ms)return toast('시간을 입력해 주세요');S.g.acc=Math.max(0,S.g.acc+ms);save();render();toast('시간이 반영됐어요')}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
   c.getContext('2d').drawImage(im,0,0,c.width,c.height);IMG=c.toDataURL('image/jpeg',.8);
   try{localStorage.setItem(K+'_img',IMG)}catch(e){toast('이미지 저장 실패(용량 초과)')}save();render()};im.src=r.result};r.readAsDataURL(f)}
 function gstart(){
-  if(S.tm==='sw'){S.g={st:'run',mode:'sw',start:Date.now(),pts:0,startDay:today()};S.locks.push({s:today(),e:null,m:'sw'});S.checked=today();save();render();return}
+  if(S.tm==='sw'){const n_=Date.now();S.g={st:'run',mode:'sw',run:true,acc:0,seg:n_,start:n_,pts:0,startDay:today()};S.segs.push({s:n_,e:null});S.locks.push({s:today(),e:null,m:'sw'});S.checked=today();save();render();return}
   const v=id=>Math.max(0,parseFloat($(id).value)||0),ms=v('gd')*864e5+v('gh')*36e5+v('gm')*6e4;
   if(ms<=0)return toast('기간을 입력해 주세요');
   S.g={st:'run',mode:'timer',end:Date.now()+ms,startDay:today()};S.locks.push({s:today(),e:null,m:'timer'});S.checked=today();save();render();
@@ -195,11 +198,11 @@ function render(){
   if(tab==='t'){
     const g=S.g;
     if(g.st==='idle'){
-      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
+      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요. 일시정지 없이 ${S.cfg.swh}시간 이상 이어지면 그 날이 잠금일이 돼요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
       <label>끝났을 때 보여줄 이미지</label><input type="file" accept="image/*" onchange="pick(this.files[0])">${IMG?`<img class="pv" src="${IMG}" alt="">`:''}
       <div style="height:14px"></div><button class="b p" style="width:100%" onclick="gstart()">${S.tm==='sw'?'스탑워치 시작':'타이머 시작'}</button></div>`;
     }else if(g.st==='run'){
-      h+=`<div class="card"><div class="mu">${g.mode==='sw'?'경과 시간':'남은 시간'}</div><div class="clock" id="gt"></div>${g.mode==='sw'?`<div class="mu" id="gp"></div><div style="height:8px;background:var(--ln);border-radius:99px;margin:8px 0 12px"><div id="gb" style="height:8px;width:0;background:var(--ok);border-radius:99px"></div></div><p class="mu">미션을 완수해 포인트를 모으면 해제돼요. 앱을 닫아도 시간은 계속 흘러가요.</p>`:`<p class="mu">포기·미수행 시 기간이 늘어나요. 앱을 닫아도 계속 흘러가요.</p>`}<button class="b d" style="width:100%" onclick="escape_()">비상 탈출 (이미지 보기)</button></div>`;
+      h+=`<div class="card"><div class="mu">${g.mode==='sw'?'경과 시간':'남은 시간'}</div><div class="clock" id="gt"></div>${g.mode==='sw'?`<div class="mu" id="gs"></div><div class="mu" id="gp"></div><div style="height:8px;background:var(--ln);border-radius:99px;margin:8px 0 12px"><div id="gb" style="height:8px;width:0;background:var(--ok);border-radius:99px"></div></div><p class="mu">미션을 완수해 포인트를 모으면 해제돼요. 앱을 닫아도 시간은 계속 흘러가요.</p><div class="row"><button class="b p" onclick="swToggle()">${g.run?'일시정지':'다시 시작'}</button></div><label>시간 직접 추가 (음수는 빼기)</label><div class="row"><input id="ah" type="number" placeholder="시간" style="flex:1"><input id="am" type="number" placeholder="분" style="flex:1"><button class="b" style="flex:0" onclick="swAdd()">추가</button></div><div style="height:12px"></div>`:`<p class="mu">포기·미수행 시 기간이 늘어나요. 앱을 닫아도 계속 흘러가요.</p>`}<button class="b d" style="width:100%" onclick="escape_()">비상 탈출 (이미지 보기)</button></div>`;
     }else{
       h+=`<div class="card"><div class="big">${g.st==='done'?(g.mode==='sw'?'포인트 달성! 해제!':'타이머 종료!'):'비상 탈출'}</div>${IMG?`<img class="pv" src="${IMG}" alt="">`:'<p class="mu">등록된 이미지가 없어요.</p>'}<div style="height:14px"></div><button class="b" style="width:100%" onclick="greset()">초기화</button></div>`;
     }
@@ -207,7 +210,7 @@ function render(){
   if(tab==='c')h+=cal();
   if(tab==='s'){
     const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
-    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}</div>
+    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 연속 시간','시간 이상 일시정지 없이 지속되면 그 날은 잠금')}</div>
     <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
     <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
     <label>Gist ID</label><input id="si" value="${esc(SY.id||'')}">
@@ -219,7 +222,7 @@ function render(){
 function tick(){
   const n=Date.now(),g=S.g;
   if(g.st==='run'){
-    if(g.mode==='sw'){const e=n-g.start,p=g.pts||0;$('hc').textContent='⏱ '+fmt(e)+' · '+p+'/'+S.cfg.target+'P';if($('gt'))$('gt').textContent=fmt(e);if($('gp'))$('gp').textContent=p+' / '+S.cfg.target+' P';if($('gb'))$('gb').style.width=Math.min(100,p/S.cfg.target*100)+'%'}
+    if(g.mode==='sw'){const e=swEl(),p=g.pts||0;$('hc').textContent=(g.run?'⏱ ':'⏸ ')+fmt(e)+' · '+p+'/'+S.cfg.target+'P';if($('gt'))$('gt').textContent=fmt(e);if($('gs'))$('gs').textContent=g.run?'연속 '+fmt(n-g.seg)+' · 잠금일 인정 '+S.cfg.swh+'시간':'일시정지 중';if($('gp'))$('gp').textContent=p+' / '+S.cfg.target+' P';if($('gb'))$('gb').style.width=Math.min(100,p/S.cfg.target*100)+'%'}
     else if(n>=g.end){g.st='done';endLock(dk(new Date(g.end)));save();tab='t';render();return}
     if(g.mode!=='sw')checkDays();
     if(g.mode!=='sw'){$('hc').textContent='⏳ '+fmt(g.end-n);if($('gt'))$('gt').textContent=fmt(g.end-n)}
