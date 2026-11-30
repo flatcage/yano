@@ -49,7 +49,7 @@ pre{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;overflow-
 <div id="toast"></div>
 <script>
 const K='mission_rand_v1',$=id=>document.getElementById(id);
-let S,IMG='',tab='d';
+let S,IMG='',tab='t';
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 S=Object.assign({missions:[],msgs:{ok:[],bad:[]},note:null,cur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null},S||{});
 try{IMG=localStorage.getItem(K+'_img')||''}catch(e){}
@@ -124,7 +124,7 @@ function syncOn(){if(rd())SY.id?pull(true):push(true)}
 function syncPush(){if(rd()){if(!SY.id)return toast('Gist ID가 없어요. 연결을 먼저 눌러 주세요');push(true)}}
 function bkSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='mission-backup-'+today()+'.json';a.click()}
 function bkLoad(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));save();render();toast('불러왔어요')}catch(e){toast('파일 형식이 올바르지 않아요')}};r.readAsText(f)}
-const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8},S.cfg);S.locks=S.locks||[];S.segs=S.segs||[];if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
+const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8},S.cfg);S.locks=S.locks||[];S.segs=S.segs||[];if(S.cur&&S.cur.p===undefined)S.cur.p=S.cfg.pp;if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
 const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d;const s=S.segs.find(x=>!x.e);if(s)s.e=Date.now()};
 let sel=today(),cm=new Date();cm.setDate(1);
 const cmv=n=>{cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);render()};
@@ -159,6 +159,7 @@ function calPop(){
 const swEl=()=>Math.max(0,S.g.acc+(S.g.run?Date.now()-S.g.seg:0));
 function swToggle(){const g=S.g,n=Date.now();if(g.run){g.acc+=n-g.seg;g.run=false;const s=S.segs.find(x=>!x.e);if(s)s.e=n}else{g.seg=n;g.run=true;S.segs.push({s:n,e:null})}save();render()}
 function swAdd(){const ms=((parseFloat($('ah').value)||0)*60+(parseFloat($('am').value)||0))*60000;if(!ms)return toast('시간을 입력해 주세요');S.g.acc=Math.max(0,S.g.acc+ms);save();render();toast('시간이 반영됐어요')}
+function resetFail(){L().fail=0;save();render();toast('오늘 포기 카운트를 초기화했어요')}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
@@ -175,7 +176,7 @@ function greset(){S.g={st:'idle'};S.checked=null;save();render()}
 function cfg(k,v){S.cfg[k]=Math.max(0,parseFloat(v)||0);save()}
 
 function render(){
-  $('nav').innerHTML=[['d','뽑기'],['l','목록'],['t','타이머'],['c','달력'],['s','설정']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';pop=false;render()">${n}</button>`).join('');
+  $('nav').innerHTML=[['t','타임'],['d','뽑기'],['l','목록'],['c','달력'],['s','설정']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';pop=false;render()">${n}</button>`).join('');
   const c=S.cur,l=L();let h='';
   if(tab==='d'){
     if(!c&&S.note)h+=`<div class="card" style="border-color:var(--${S.note.k==='ok'?'ok':'bad'})"><div class="mu">${S.note.k==='ok'?'완수':'포기'}</div><div class="big" style="margin-bottom:0">${esc(S.note.t)}</div></div>`;
@@ -211,6 +212,7 @@ function render(){
   if(tab==='s'){
     const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
     h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 연속 시간','시간 이상 일시정지 없이 지속되면 그 날은 잠금')}</div>
+    <div class="card"><b>포기 카운트</b><p class="mu">오늘 포기 ${l.fail}회 · 날짜가 바뀔 때마다 자동으로 0부터 다시 세요.</p><button class="b d" style="width:100%" onclick="resetFail()">오늘 포기 카운트 초기화</button></div>
     <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
     <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
     <label>Gist ID</label><input id="si" value="${esc(SY.id||'')}">
