@@ -131,7 +131,7 @@ const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10,s
 const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d;const s=S.segs.find(x=>!x.e);if(s)s.e=Date.now()};
 let sel=today(),cm=new Date();cm.setDate(1);
 const cmv=n=>{cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);render()};
-function lockedOn(d){const g=S.g,run=g.st==='run';const thr=S.cfg.swh*36e5,now=Date.now();return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||S.segs.some(s=>(s.e||now)-s.s>=thr&&d>=dk(new Date(s.s))&&d<=dk(new Date(s.e||now)))}
+function lockedOn(d){const g=S.g,run=g.st==='run';const thr=S.cfg.swh*36e5,now=Date.now();return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||(swMap()[d]||0)>=thr}
 function cal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),t=today();
   let cells='',cnt=0;
@@ -166,14 +166,14 @@ function resetFail(){L().fail=0;save();render();toast('오늘 포기 카운트�
 function lockDays(){const t=today(),now=Date.now(),thr=S.cfg.swh*36e5,set=new Set();
   const add=(a,b)=>{if(b>t)b=t;for(let d=a,n=0;d<=b&&n<4000;d=addD(d,1),n++)set.add(d)};
   S.locks.forEach(l=>{if(l.m!=='sw')add(l.s,l.e||t)});
-  S.segs.forEach(s=>{if((s.e||now)-s.s>=thr)add(dk(new Date(s.s)),dk(new Date(s.e||now)))});
+  const sm=swMap();Object.keys(sm).forEach(d=>{if(sm[d]>=thr&&d<=t)set.add(d)});
   return set.size}
 const tgt=()=>S.cfg.target+(S.g.extra||0);
 let ed=null;
-function swLockTxt(n){const g=S.g,thr=S.cfg.swh*36e5;
-  if(lockedOn(today()))return '🔒 오늘은 이미 잠금일이에요'+(g.run?' · 연속 '+fmt(n-g.seg):'');
-  if(!g.run)return '일시정지 중 · 다시 시작해서 '+S.cfg.swh+'시간 이어가면 오늘이 잠금돼요';
-  return '연속 '+fmt(n-g.seg)+' · 오늘 잠금까지 '+fmt(thr-(n-g.seg))+' 남음'}
+function swLockTxt(n){const g=S.g,thr=S.cfg.swh*36e5,got=swMap()[today()]||0;
+  if(lockedOn(today()))return '🔒 오늘은 이미 잠금일이에요'+' · 오늘 누적 '+fmt(got);
+  if(!g.run)return '일시정지 중 · 오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음';
+  return '오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음'}
 function edOpen(k,i){ed={k,i};render()}
 function edSave(){const e=ed,t=$('et').value.trim();if(!t)return toast('내용을 입력해 주세요');
   if(e.k==='m'){const o={t,m:Math.max(0,parseFloat($('em').value)||0)},pv=$('ep').value.trim();if(pv!=='')o.p=Math.max(0,parseFloat(pv)||0);S.missions[e.i]=o}
@@ -187,6 +187,8 @@ const defN=()=>S.g.st==='run'&&S.g.mode==='sw'?Math.max(1,S.cfg.goal-L().done):1
 const dnVal=()=>Math.min(20,dn===null?defN():dn);
 function dnAdd(x){dn=Math.max(1,Math.min(20,dnVal()+x));render()}
 function nextQ(){if(S.q&&S.q.length){const x=S.q.shift();S.cur={t:x.t,m:x.m,p:x.p,rem:x.m*60000,end:0,run:false}}}
+const dayTs=d=>new Date(d+'T00:00:00').getTime();
+function swMap(){const m={},now=Date.now();S.segs.forEach(s=>{const e=s.e||now;let d=dk(new Date(s.s)),n=0;while(n++<4000){const nx=addD(d,1),a=Math.max(s.s,dayTs(d)),b=Math.min(e,dayTs(nx));if(b>a)m[d]=(m[d]||0)+b-a;if(dayTs(nx)>=e)break;d=nx}});return m}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
@@ -227,7 +229,7 @@ function render(){
     h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">누적 잠금 일수</span><b id="ld" style="font-size:20px">${lockDays()}일</b></div>`;
     const g=S.g;
     if(g.st==='idle'){
-      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요. 일시정지 없이 ${S.cfg.swh}시간 이상 이어지면 그 날이 잠금일이 돼요. 하루 목표를 못 채웠는데 그날이 잠금일도 아니면 해제 포인트가 ${S.cfg.swp}점 늘어나요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
+      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요. 하루 동안 ${S.cfg.swh}시간 이상 돌아가면 그 날이 잠금일이 돼요(일시정지한 시간은 빼요). 하루 목표를 못 채웠는데 그날이 잠금일도 아니면 해제 포인트가 ${S.cfg.swp}점 늘어나요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
       <label>끝났을 때 보여줄 이미지</label><input type="file" accept="image/*" onchange="pick(this.files[0])">${IMG?`<img class="pv" src="${IMG}" alt="">`:''}
       <div style="height:14px"></div><button class="b p" style="width:100%" onclick="gstart()">${S.tm==='sw'?'스탑워치 시작':'타이머 시작'}</button></div>`;
     }else if(g.st==='run'){
@@ -239,7 +241,7 @@ function render(){
   if(tab==='c')h+=cal();
   if(tab==='s'){
     const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
-    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 연속 시간','시간 이상 일시정지 없이 지속되면 그 날은 잠금')}${f('swp','스탑워치: 미션 미달+잠금 실패 시 증가 포인트','점 (그날 완수 수가 하루 목표에 못 미치고 잠금일도 아니면 해제 필요 포인트에 더해져요)')}</div>
+    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 시간','시간 이상 스탑워치가 돌아간 날은 잠금 (일시정지한 시간은 제외)')}${f('swp','스탑워치: 미션 미달+잠금 실패 시 증가 포인트','점 (그날 완수 수가 하루 목표에 못 미치고 잠금일도 아니면 해제 필요 포인트에 더해져요)')}</div>
     <div class="card"><b>포기 카운트</b><p class="mu">오늘 포기 ${l.fail}회 · 날짜가 바뀔 때마다 자동으로 0부터 다시 세요.</p><button class="b d" style="width:100%" onclick="resetFail()">오늘 포기 카운트 초기화</button></div>
     <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
     <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
