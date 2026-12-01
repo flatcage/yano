@@ -196,6 +196,7 @@ function syncDrawn(a,b){const p=b.p===undefined?S.cfg.pp:b.p,c=S.cur;
 function drawMore(){if(!S.missions.length)return toast('먼저 미션을 추가해 주세요');const n=dnVal(),add=[];let bag=[...S.missions].sort(()=>Math.random()-.5);
   while(add.length<n){if(!bag.length)bag=[...S.missions].sort(()=>Math.random()-.5);add.push(bag.shift())}
   S.q=(S.q||[]).concat(add.map(x=>({t:x.t,m:x.m,p:x.p===undefined?S.cfg.pp:x.p})));dn=null;save();render();toast(n+'개 추가됐어요')}
+function resetDrawn(){S.cur=null;S.q=[];save();render();toast('뽑힌 미션을 초기화했어요')}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
@@ -218,11 +219,11 @@ function render(){
     if(S.note)h+=`<div class="card" style="border-color:var(--${S.note.k==='ok'?'ok':'bad'})"><div class="mu">${S.note.k==='ok'?'완수':'포기'}</div><div class="big" style="margin-bottom:0">${esc(S.note.t)}</div></div>`;
     h+=`<div class="card"><div class="mu">오늘 완수 ${l.done} / ${S.cfg.goal} · 포기 ${l.fail}${S.g.st==='run'&&S.g.mode==='sw'?' · 포인트 '+(S.g.pts||0)+' / '+tgt():''}</div>`;
     if(c){
-      h+=`<div class="big">${esc(c.t)}</div>${S.g.st==='run'&&S.g.mode==='sw'?`<div class="mu">완수 시 +${c.p}P</div>`:''}${S.q&&S.q.length?`<div class="mu">대기 중 ${S.q.length}개</div>`:''}`;
+      h+=`<div class="big">${esc(c.t)}</div>${S.g.st==='run'&&S.g.mode==='sw'?`<div class="mu">완수 시 +${c.p}P</div>`:''}`;
       if(c.m>0)h+=`<div class="clock" id="mt"></div><div class="row"><button class="b p" onclick="toggle()">${c.run?'일시정지':'타이머 시작'}</button></div><div style="height:8px"></div>`;
       h+=`<div class="row"><button class="b ok" id="bc" onclick="done()">완수</button><button class="b d" onclick="giveup()">포기</button></div>`;
       if(c.m>0)h+=`<p class="mu">타이머가 끝나야 완수할 수 있어요.</p>`;
-      h+=`<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px"><div class="row" style="align-items:center;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><b style="font-size:20px;min-width:40px;text-align:center">${dnVal()}</b><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button><button class="b" onclick="drawMore()">추가 뽑기</button></div></div>`;
+      h+=`<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px"><div class="mu" style="margin-bottom:6px">${S.q&&S.q.length?'대기 중 '+S.q.length+'개':'대기 중인 미션 없음'}</div>${S.q&&S.q.length?'<ul style="margin-bottom:12px">'+S.q.map(x=>`<li class="m"><span>${esc(x.t)}</span><span class="mu">${x.m?x.m+'분 ':''}${x.p}P</span></li>`).join('')+'</ul>':''}<div class="row" style="align-items:center;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><b style="font-size:20px;min-width:40px;text-align:center">${dnVal()}</b><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button><button class="b" onclick="drawMore()">추가 뽑기</button></div><button class="b d" style="width:100%;margin-top:10px" onclick="resetDrawn()">뽑힌 미션 초기화 (임시)</button></div>`;
     }else h+=`<div class="big">${S.missions.length?'미션을 뽑아 보세요':'등록된 미션이 없어요'}</div><div class="row" style="align-items:center;justify-content:center;margin-bottom:12px;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><div style="min-width:90px;text-align:center"><b style="font-size:28px">${dnVal()}</b><span class="mu"> 개</span></div><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button></div><button class="b p" style="width:100%" onclick="draw()">${dnVal()}개 랜덤 뽑기</button>${S.g.st==='run'&&S.g.mode==='sw'?`<p class="mu">오늘 남은 필요 미션 ${Math.max(0,S.cfg.goal-l.done)}개가 기본값이에요.</p>`:''}`;
     h+=`</div>`;
   }
