@@ -75,7 +75,7 @@ function checkDays(){
     const d=new Date(c+'T12:00:00');d.setDate(d.getDate()+1);const nx=dk(d);
     if(nx>=t||new Date(nx+'T00:00:00').getTime()>S.g.end)break;
     const l=S.log[nx]||{done:0,fail:0},missed=S.cfg.goal-l.done-l.fail;
-    if(S.g.mode==='sw'){if(S.cfg.swp>0&&l.done<S.cfg.goal&&!lockedOn(nx)){S.g.extra=(S.g.extra||0)+S.cfg.swp;toast(nx+' 목표 미달·잠금 안 됨: 해제 포인트 +'+S.cfg.swp)}}else if(missed>=S.cfg.thr)addPen(S.cfg.dpen,nx+' 미션 '+missed+'개 미수행');
+    if(S.g.mode==='sw'){if(S.cfg.swp>0&&l.done<S.cfg.goal&&!lockedOn(nx)&&!S.keep[nx]){S.g.extra=(S.g.extra||0)+S.cfg.swp;toast(nx+' 목표 미달·잠금 안 됨: 해제 포인트 +'+S.cfg.swp)}}else if(missed>=S.cfg.thr)addPen(S.cfg.dpen,nx+' 미션 '+missed+'개 미수행');
     c=nx;
   }
   if(c!==S.checked){S.checked=c;save()}
@@ -92,7 +92,7 @@ function toggle(){const c=S.cur,n=Date.now();if(c.run){c.rem=Math.max(0,c.end-n)
 const remNow=()=>S.cur.run?Math.max(0,S.cur.end-Date.now()):S.cur.rem;
 function setNote(k){const a=S.msgs[k];S.note=a.length?{k,t:a[Math.floor(Math.random()*a.length)]}:null}
 function done(){if(S.cur.m>0&&remNow()>0)return;L().done++;if(S.g.st==='run'&&S.g.mode==='sw'){S.g.pts=(S.g.pts||0)+(S.cur.p||0);if(S.g.pts>=tgt()){S.g.st='done';endLock(today());tab='t'}}S.cur=null;nextQ();setNote('ok');save();render();if(!S.note)toast('미션 완수!')}
-function giveup(){L().fail++;S.cur=null;nextQ();setNote('bad');if(S.g.mode!=='sw')addPen(S.cfg.pen,'미션 포기');save();render()}
+function giveup(){L().fail++;S.cur=null;nextQ();setNote('bad');if(S.g.mode!=='sw')addPen(S.cfg.pen,'미션 포기');else if(S.g.st==='run'&&S.cfg.swf>0){S.g.extra=(S.g.extra||0)+S.cfg.swf;toast('미션 포기: 해제 포인트 +'+S.cfg.swf)}save();render()}
 function del(i){S.missions.splice(i,1);save();render()}
 function bulk(){
   const lines=$('bt').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;
@@ -127,17 +127,17 @@ function syncOn(){if(rd())SY.id?pull(true):push(true)}
 function syncPush(){if(rd()){if(!SY.id)return toast('Gist ID가 없어요. 연결을 먼저 눌러 주세요');push(true)}}
 function bkSave(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='mission-backup-'+today()+'.json';a.click()}
 function bkLoad(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));save();render();toast('불러왔어요')}catch(e){toast('파일 형식이 올바르지 않아요')}};r.readAsText(f)}
-const fix=()=>{S.cfg=Object.assign({goal:1,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8,swp:3},S.cfg);S.locks=S.locks||[];S.segs=S.segs||[];S.q=S.q||[];if(S.cur&&S.cur.p===undefined)S.cur.p=S.cfg.pp;if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
+const fix=()=>{S.cfg=Object.assign({goal:2,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8,swp:10,swf:3},S.cfg);if(!S.v2){if(S.cfg.goal===1)S.cfg.goal=2;if(S.cfg.swp===3)S.cfg.swp=10;S.v2=1}if(S.tm===undefined)S.tm='sw';S.disc=S.disc||{};S.keep=S.keep||{};S.shop=S.shop||[];S.buys=S.buys||[];S.locks=S.locks||[];S.segs=S.segs||[];S.q=S.q||[];if(S.cur&&S.cur.p===undefined)S.cur.p=S.cfg.pp;if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}S.notes=S.notes||{};if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})};
 const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d;const s=S.segs.find(x=>!x.e);if(s)s.e=Date.now()};
 let sel=today(),cm=new Date();cm.setDate(1);
 const cmv=n=>{cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);render()};
-function lockedOn(d){const g=S.g,run=g.st==='run';const thr=S.cfg.swh*36e5,now=Date.now();return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||(swMap()[d]||0)>=thr}
+function lockedOn(d){const g=S.g,run=g.st==='run';const thr=S.cfg.swh*36e5,now=Date.now();return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||(()=>{const v=swMap()[d]||0;return v>0&&v>=reqMs(d)})()}
 function cal(){
   const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),t=today();
   let cells='',cnt=0;
   for(let i=0;i<first;i++)cells+='<div></div>';
   for(let d=1;d<=n;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d),lk=lockedOn(k),lg=S.log[k];if(lk)cnt++;
-    cells+=`<button onclick="sel='${k}';pop=true;render()" style='border:0;font-family:inherit;cursor:pointer;min-height:62px;min-width:0;padding:3px 2px;overflow:hidden;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:13px;color:var(--tx);${lk?'background:var(--gr);color:var(--ac2);'+(k>t?'opacity:.55;':''):'background:var(--bg);'}${k===t?'outline:2px solid var(--tx);':''}${k===sel?'box-shadow:0 0 0 3px var(--ok);':''}'>${d}<span style='font-size:10px'>${lk?'🔒':''}${lg&&lg.done?'✓'+lg.done:''}</span><span style='font-size:9px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-all'>${esc(S.notes[k]||'')}</span></button>`}
+    cells+=`<button onclick="sel='${k}';pop=true;render()" style='border:0;font-family:inherit;cursor:pointer;min-height:62px;min-width:0;padding:3px 2px;overflow:hidden;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:13px;color:var(--tx);${lk?'background:var(--gr);color:var(--ac2);'+(k>t?'opacity:.55;':''):'background:var(--bg);'}${k===t?'outline:2px solid var(--tx);':''}${k===sel?'box-shadow:0 0 0 3px var(--ok);':''}'>${d}<span style='font-size:10px'>${lk?'🔒':S.keep[k]?'🎫':''}${lg&&lg.done?'✓'+lg.done:''}</span><span style='font-size:9px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-all'>${esc(S.notes[k]||'')}</span></button>`}
   return `<div class='card'><div class='row' style='align-items:center;justify-content:space-between;flex-wrap:nowrap'><button class='b' style='flex:0;min-width:44px' onclick='cmv(-1)'>‹</button><b>${y}년 ${mo+1}월</b><button class='b' style='flex:0;min-width:44px' onclick='cmv(1)'>›</button></div><div style='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center'>`+['일','월','화','수','목','금','토'].map(x=>`<div class='mu'>${x}</div>`).join('')+cells+`</div><p class='mu'>이번 달 잠금 ${cnt}일 · 누적 ${lockDays()}일 · 🔒 잠금 날짜 (흐린 칸은 예정) · ✓ 완수 수 · 날짜를 누르면 비고·잠금을 수정해요</p></div>`+calPop()}
 function nlist(){const p=cm.getFullYear()+'-'+pad(cm.getMonth()+1)+'-',a=Object.keys(S.notes).filter(k=>k.startsWith(p)&&S.notes[k]).sort();return a.length?a.map(k=>`<div style='padding:4px 0'><b>${+k.slice(8)}일</b> ${esc(S.notes[k])}</div>`).join(''):`<span class='mu'>이번 달 비고가 없어요</span>`}
 function setDn(v){if(v.trim())S.notes[sel]=v;else delete S.notes[sel];save();if($('nl'))$('nl').innerHTML=nlist()}
@@ -158,7 +158,7 @@ function toggleLock(){
 function calPop(){
   if(!pop)return '';
   const lk=lockedOn(sel),man=S.locks.some(l=>l.m==='manual'&&l.e&&sel>=l.s&&sel<=l.e),lg=S.log[sel]||{done:0,fail:0};
-  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this){pop=false;render()}'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))'><div style='display:flex;justify-content:space-between;align-items:center'><b style='font-size:18px'>${sel.replace(/-/g,'.')}</b><span class='mu'>${lk?'🔒 잠금일':'잠금 아님'}</span></div><div class='mu'>완수 ${lg.done} · 포기 ${lg.fail}</div><label>비고</label><textarea style='min-height:90px' placeholder='이 날의 비고' oninput='setDn(this.value)'>${esc(S.notes[sel]||'')}</textarea><div class='row' style='margin-top:10px'><button class='b' ${lk&&!man?'disabled':''} onclick='toggleLock()'>${man?'🔓 이 날 잠금 해제':lk?'타이머·스탑워치 잠금일':'🔒 이 날 잠금 추가'}</button><button class='b p' onclick='pop=false;render()'>닫기</button></div></div></div>`}
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this){pop=false;render()}'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))'><div style='display:flex;justify-content:space-between;align-items:center'><b style='font-size:18px'>${sel.replace(/-/g,'.')}</b><span class='mu'>${lk?'🔒 잠금일':S.keep[sel]?'🎫 이어가기권 적용':'잠금 아님'}</span></div><div class='mu'>완수 ${lg.done} · 포기 ${lg.fail}</div><label>비고</label><textarea style='min-height:90px' placeholder='이 날의 비고' oninput='setDn(this.value)'>${esc(S.notes[sel]||'')}</textarea><div class='row' style='margin-top:10px'><button class='b' ${lk&&!man?'disabled':''} onclick='toggleLock()'>${man?'🔓 이 날 잠금 해제':lk?'타이머·스탑워치 잠금일':'🔒 이 날 잠금 추가'}</button><button class='b p' onclick='pop=false;render()'>닫기</button></div></div></div>`}
 const swEl=()=>Math.max(0,S.g.acc+(S.g.run?Date.now()-S.g.seg:0));
 function swToggle(){const g=S.g,n=Date.now();if(g.run){g.acc+=n-g.seg;g.run=false;const s=S.segs.find(x=>!x.e);if(s)s.e=n}else{g.seg=n;g.run=true;S.segs.push({s:n,e:null})}save();render()}
 function swAdd(){const ms=((parseFloat($('ah').value)||0)*60+(parseFloat($('am').value)||0))*60000;if(!ms)return toast('시간을 입력해 주세요');S.g.acc=Math.max(0,S.g.acc+ms);save();render();toast('시간이 반영됐어요')}
@@ -166,11 +166,11 @@ function resetFail(){L().fail=0;save();render();toast('오늘 포기 카운트�
 function lockDays(){const t=today(),now=Date.now(),thr=S.cfg.swh*36e5,set=new Set();
   const add=(a,b)=>{if(b>t)b=t;for(let d=a,n=0;d<=b&&n<4000;d=addD(d,1),n++)set.add(d)};
   S.locks.forEach(l=>{if(l.m!=='sw')add(l.s,l.e||t)});
-  const sm=swMap();Object.keys(sm).forEach(d=>{if(sm[d]>=thr&&d<=t)set.add(d)});
+  const sm=swMap();Object.keys(sm).forEach(d=>{if(sm[d]>0&&sm[d]>=reqMs(d)&&d<=t)set.add(d)});
   return set.size}
 const tgt=()=>S.cfg.target+(S.g.extra||0);
 let ed=null;
-function swLockTxt(n){const g=S.g,thr=S.cfg.swh*36e5,got=swMap()[today()]||0;
+function swLockTxt(n){const g=S.g,thr=reqMs(today()),got=swMap()[today()]||0;if(S.keep[today()]&&!lockedOn(today()))return '🎫 이어가기권 적용 중 · 오늘 누적 '+fmt(got)+' / 요구 '+fmt(thr);
   if(lockedOn(today()))return '🔒 오늘은 이미 잠금일이에요'+' · 오늘 누적 '+fmt(got);
   if(!g.run)return '일시정지 중 · 오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음';
   return '오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음'}
@@ -201,6 +201,23 @@ function startQ(i){const c=S.cur,x=S.q[i];if(!c||!x)return;
   S.q[i]={t:c.t,m:c.m,p:c.p,rem};
   S.cur={t:x.t,m:x.m,p:x.p,rem:x.rem===undefined?x.m*60000:x.rem,end:0,run:false};
   save();render()}
+const reqMs=d=>Math.max(0,S.cfg.swh-(S.disc[d]||0))*36e5;
+const SHOP=[{id:'disc',n:'🎟️ 잠금 요구 시간 차감권',d:'오늘 필요한 요구 시간에서 1시간을 차감해요',c:2},{id:'keep',n:'🎫 잠금 이어가기권',d:'오늘 요구 시간을 못 채워도 잠금을 이어가는 걸로 인정해요. 잠금 일수는 세지 않지만 벌칙(해제 포인트 증가)은 빠져요',c:5}];
+function shop(){const g=S.g,on=g.st==='run'&&g.mode==='sw',pts=on?(g.pts||0):0,t=today();
+  const row=(it,del)=>`<li class='m' style='align-items:flex-start'><div style='flex:1'><b>${esc(it.n)}</b>${it.d?`<div class='mu'>${esc(it.d)}</div>`:''}<div class='mu'>${it.c}P</div></div><span style='display:flex;gap:6px'><button class='b p' style='flex:0;min-width:64px;padding:8px 12px' ${on&&pts>=it.c?'':'disabled'} onclick="buy('${it.id}')">구매</button>${del?`<button class='b ib' aria-label='삭제' onclick="delShop('${it.id}')">🗑️</button>`:''}</span></li>`;
+  return `<div class='card'><div class='mu'>보유 포인트</div><div class='big' style='margin:0'>${on?pts+'P':'-'}</div><p class='mu'>${on?'해제까지 '+tgt()+'P 필요 · 사용하면 진행 포인트가 줄어요':'스탑워치 도전 중에만 사용할 수 있어요'}<br>오늘 요구 시간 ${+(reqMs(t)/36e5).toFixed(2)}시간${S.keep[t]?' · 이어가기권 적용':''}</p></div>
+  <div class='card'><b>상점</b><ul>${SHOP.map(x=>row(x,false)).join('')}${S.shop.map(x=>row(x,true)).join('')}</ul></div>
+  <div class='card'><b>상품 직접 추가</b><label>이름</label><input id='sn' placeholder='예: 간식 1개'><label>필요 포인트</label><input id='sc' type='number' min='1' placeholder='점'><button class='b p' style='width:100%;margin-top:12px' onclick='addShop()'>추가</button></div>
+  <div class='card'><b>구매 기록</b><ul>${S.buys.length?S.buys.slice(0,15).map(b=>`<li class='m'><span>${esc(b.n)}</span><span class='mu'>${new Date(b.ts).toLocaleDateString('ko-KR')} · -${b.c}P</span></li>`).join(''):`<span class='mu'>아직 없어요</span>`}</ul></div>`}
+function buy(id){const g=S.g;if(g.st!=='run'||g.mode!=='sw')return toast('스탑워치 도전 중에만 쓸 수 있어요');
+  const it=SHOP.find(x=>x.id===id)||S.shop.find(x=>x.id===id);if(!it)return;
+  if((g.pts||0)<it.c)return toast('포인트가 부족해요');
+  const d=today();
+  if(id==='disc'){if(lockedOn(d))return toast('오늘은 이미 잠금일이에요');if((S.disc[d]||0)>=S.cfg.swh)return toast('더 줄일 수 없어요');S.disc[d]=(S.disc[d]||0)+1}
+  else if(id==='keep'){if(S.keep[d])return toast('오늘은 이미 사용했어요');if(lockedOn(d))return toast('오늘은 이미 잠금일이에요');S.keep[d]=true}
+  g.pts-=it.c;S.buys.unshift({n:it.n,c:it.c,ts:Date.now()});S.buys=S.buys.slice(0,50);save();render();toast(it.n+' 사용!')}
+function addShop(){const n=$('sn').value.trim(),c=Math.max(0,parseFloat($('sc').value)||0);if(!n||!c)return toast('이름과 포인트를 입력해 주세요');S.shop.push({id:'c'+Date.now(),n,c,d:''});save();render()}
+function delShop(id){S.shop=S.shop.filter(x=>x.id!==id);save();render()}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
@@ -217,7 +234,7 @@ function greset(){S.g={st:'idle'};S.checked=null;save();render()}
 function cfg(k,v){S.cfg[k]=Math.max(0,parseFloat(v)||0);save()}
 
 function render(){
-  $('nav').innerHTML=[['t','타임'],['d','미션'],['l','목록'],['c','달력'],['s','설정']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';pop=false;render()">${n}</button>`).join('');
+  $('nav').innerHTML=[['t','타임'],['d','미션'],['l','목록'],['c','달력'],['h','상점'],['s','설정']].map(([k,n])=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';pop=false;render()">${n}</button>`).join('');
   const c=S.cur,l=L();let h='';
   if(tab==='d'){
     if(S.note)h+=`<div class="card" style="border-color:var(--${S.note.k==='ok'?'ok':'bad'})"><div class="mu">${S.note.k==='ok'?'완수':'포기'}</div><div class="big" style="margin-bottom:0">${esc(S.note.t)}</div></div>`;
@@ -242,7 +259,7 @@ function render(){
     h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">누적 잠금 일수</span><b id="ld" style="font-size:20px">${lockDays()}일</b></div>`;
     const g=S.g;
     if(g.st==='idle'){
-      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요. 하루 동안 ${S.cfg.swh}시간 이상 돌아가면 그 날이 잠금일이 돼요(일시정지한 시간은 빼요). 하루 목표를 못 채웠는데 그날이 잠금일도 아니면 해제 포인트가 ${S.cfg.swp}점 늘어나요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
+      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="S.tm='timer';save();render()">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="S.tm='sw';save();render()">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${S.cfg.target}포인트를 모으면 해제돼요. 포기해도 벌칙은 없어요. 하루 동안 ${S.cfg.swh}시간 이상 돌아가면 그 날이 잠금일이 돼요(일시정지한 시간은 빼요). 하루 목표를 못 채웠는데 그날이 잠금일도 아니면 해제 포인트가 ${S.cfg.swp}점 늘어나요. 미션을 포기하면 ${S.cfg.swf}점 늘어나요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
       <label>끝났을 때 보여줄 이미지</label><input type="file" accept="image/*" onchange="pick(this.files[0])">${IMG?`<img class="pv" src="${IMG}" alt="">`:''}
       <div style="height:14px"></div><button class="b p" style="width:100%" onclick="gstart()">${S.tm==='sw'?'스탑워치 시작':'타이머 시작'}</button></div>`;
     }else if(g.st==='run'){
@@ -251,10 +268,11 @@ function render(){
       h+=`<div class="card"><div class="big">${g.st==='done'?(g.mode==='sw'?'포인트 달성! 해제!':'타이머 종료!'):'비상 탈출'}</div>${IMG?`<img class="pv" src="${IMG}" alt="">`:'<p class="mu">등록된 이미지가 없어요.</p>'}<div style="height:14px"></div><button class="b" style="width:100%" onclick="greset()">초기화</button></div>`;
     }
   }
+  if(tab==='h')h+=shop();
   if(tab==='c')h+=cal();
   if(tab==='s'){
     const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
-    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 시간','시간 이상 스탑워치가 돌아간 날은 잠금 (일시정지한 시간은 제외)')}${f('swp','스탑워치: 미션 미달+잠금 실패 시 증가 포인트','점 (그날 완수 수가 하루 목표에 못 미치고 잠금일도 아니면 해제 필요 포인트에 더해져요)')}</div>
+    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수','개')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','스탑워치: 미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 해제 목표 포인트','점 이상 모으면 해제')}${f('swh','스탑워치: 잠금일 인정 시간','시간 이상 스탑워치가 돌아간 날은 잠금 (일시정지한 시간은 제외)')}${f('swp','스탑워치: 잠금 미인정 시 증가 포인트','점 (그날 완수 수가 하루 목표에 못 미치고 잠금일도 아니면 해제 필요 포인트에 더해져요)')}${f('swf','스탑워치: 미션 포기/실패 시 증가 포인트','점 (포기할 때마다 해제 필요 포인트에 더해져요)')}</div>
     <div class="card"><b>포기 카운트</b><p class="mu">오늘 포기 ${l.fail}회 · 날짜가 바뀔 때마다 자동으로 0부터 다시 세요.</p><button class="b d" style="width:100%" onclick="resetFail()">오늘 포기 카운트 초기화</button></div>
     <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
     <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
