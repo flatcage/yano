@@ -186,17 +186,21 @@ let dn=null;
 const defN=()=>S.g.st==='run'&&S.g.mode==='sw'?Math.max(1,S.cfg.goal-L().done-(S.cur?1:0)-(S.q?S.q.length:0)):1;
 const dnVal=()=>Math.min(20,dn===null?defN():dn);
 function dnAdd(x){dn=Math.max(1,Math.min(20,dnVal()+x));render()}
-function nextQ(){if(S.q&&S.q.length){const x=S.q.shift();S.cur={t:x.t,m:x.m,p:x.p,rem:x.m*60000,end:0,run:false}}}
+function nextQ(){if(S.q&&S.q.length){const x=S.q.shift();S.cur={t:x.t,m:x.m,p:x.p,rem:x.rem===undefined?x.m*60000:x.rem,end:0,run:false}}}
 const dayTs=d=>new Date(d+'T00:00:00').getTime();
 function swMap(){const m={},now=Date.now();S.segs.forEach(s=>{const e=s.e||now;let d=dk(new Date(s.s)),n=0;while(n++<4000){const nx=addD(d,1),a=Math.max(s.s,dayTs(d)),b=Math.min(e,dayTs(nx));if(b>a)m[d]=(m[d]||0)+b-a;if(dayTs(nx)>=e)break;d=nx}});return m}
 function syncDrawn(a,b){const p=b.p===undefined?S.cfg.pp:b.p,c=S.cur;
   if(c&&c.t===a.t){if(!c.run&&c.rem===a.m*60000)c.rem=b.m*60000;c.t=b.t;c.m=b.m;c.p=p}
-  (S.q||[]).forEach(x=>{if(x.t===a.t){x.t=b.t;x.m=b.m;x.p=p}});
+  (S.q||[]).forEach(x=>{if(x.t===a.t){if(x.rem===a.m*60000)delete x.rem;x.t=b.t;x.m=b.m;x.p=p}});
   if(S.last===a.t)S.last=b.t}
 function drawMore(){if(!S.missions.length)return toast('먼저 미션을 추가해 주세요');const n=dnVal(),add=[];let bag=[...S.missions].sort(()=>Math.random()-.5);
   while(add.length<n){if(!bag.length)bag=[...S.missions].sort(()=>Math.random()-.5);add.push(bag.shift())}
   S.q=(S.q||[]).concat(add.map(x=>({t:x.t,m:x.m,p:x.p===undefined?S.cfg.pp:x.p})));dn=null;save();render();toast(n+'개 추가됐어요')}
-function resetDrawn(){S.cur=null;S.q=[];save();render();toast('뽑힌 미션을 초기화했어요')}
+function startQ(i){const c=S.cur,x=S.q[i];if(!c||!x)return;
+  const rem=c.run?Math.max(0,c.end-Date.now()):c.rem;
+  S.q[i]={t:c.t,m:c.m,p:c.p,rem};
+  S.cur={t:x.t,m:x.m,p:x.p,rem:x.rem===undefined?x.m*60000:x.rem,end:0,run:false};
+  save();render()}
 /* global timer */
 function pick(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
   const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
@@ -223,7 +227,7 @@ function render(){
       if(c.m>0)h+=`<div class="clock" id="mt"></div><div class="row"><button class="b p" onclick="toggle()">${c.run?'일시정지':'타이머 시작'}</button></div><div style="height:8px"></div>`;
       h+=`<div class="row"><button class="b ok" id="bc" onclick="done()">완수</button><button class="b d" onclick="giveup()">포기</button></div>`;
       if(c.m>0)h+=`<p class="mu">타이머가 끝나야 완수할 수 있어요.</p>`;
-      h+=`<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px"><div class="mu" style="margin-bottom:6px">${S.q&&S.q.length?'대기 중 '+S.q.length+'개':'대기 중인 미션 없음'}</div>${S.q&&S.q.length?'<ul style="margin-bottom:12px">'+S.q.map(x=>`<li class="m"><span>${esc(x.t)}</span><span class="mu">${x.m?x.m+'분 ':''}${x.p}P</span></li>`).join('')+'</ul>':''}<div class="row" style="align-items:center;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><b style="font-size:20px;min-width:40px;text-align:center">${dnVal()}</b><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button><button class="b" onclick="drawMore()">추가 뽑기</button></div><button class="b d" style="width:100%;margin-top:10px" onclick="resetDrawn()">뽑힌 미션 초기화 (임시)</button></div>`;
+      h+=`<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px"><div class="mu" style="margin-bottom:6px">${S.q&&S.q.length?'대기 중 '+S.q.length+'개 · 누르면 먼저 수행':'대기 중인 미션 없음'}</div>${S.q&&S.q.length?'<ul style="margin-bottom:12px">'+S.q.map((x,i)=>`<li class="m" role="button" tabindex="0" style="cursor:pointer" onclick="startQ(${i})" onkeydown="if(event.key==='Enter')startQ(${i})"><span>${esc(x.t)}</span><span class="mu">${x.m?x.m+'분 ':''}${x.p}P ▶</span></li>`).join('')+'</ul>':''}<div class="row" style="align-items:center;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><b style="font-size:20px;min-width:40px;text-align:center">${dnVal()}</b><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button><button class="b" onclick="drawMore()">추가 뽑기</button></div></div>`;
     }else h+=`<div class="big">${S.missions.length?'미션을 뽑아 보세요':'등록된 미션이 없어요'}</div><div class="row" style="align-items:center;justify-content:center;margin-bottom:12px;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><div style="min-width:90px;text-align:center"><b style="font-size:28px">${dnVal()}</b><span class="mu"> 개</span></div><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button></div><button class="b p" style="width:100%" onclick="draw()">${dnVal()}개 랜덤 뽑기</button>${S.g.st==='run'&&S.g.mode==='sw'?`<p class="mu">오늘 남은 필요 미션 ${Math.max(0,S.cfg.goal-l.done)}개가 기본값이에요.</p>`:''}`;
     h+=`</div>`;
   }
