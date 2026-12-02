@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>잠금 미션</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+:root{--gr:linear-gradient(135deg,#6a5cff,#3d2fd0);--sp:linear-gradient(135deg,#e06d1b,#b8325a);--sh:0 1px 2px rgba(30,20,60,.06),0 8px 24px rgba(60,50,120,.08);--bg:#f3f1ec;--sf:#fff;--tx:#1c1b22;--mu:#6b6a75;--ln:#dcd9d0;--ac:#2f3fd4;--ac2:#fff;--ok:#1f7a4d;--bad:#c23a2b;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--gr:linear-gradient(135deg,#a2abff,#7a6cff);--sp:linear-gradient(135deg,#ff9a44,#ff5e7e);--sh:0 8px 24px rgba(0,0,0,.35);--bg:#15141b;--sf:#201f29;--tx:#eceaf3;--mu:#9a98a8;--ln:#35333f;--ac:#8d98ff;--ac2:#15141b;--ok:#5fd29a;--bad:#ff8a7a;color-scheme:dark}}
+:root[data-theme="dark"]{--gr:linear-gradient(135deg,#a2abff,#7a6cff);--sp:linear-gradient(135deg,#ff9a44,#ff5e7e);--sh:0 8px 24px rgba(0,0,0,.35);--bg:#15141b;--sf:#201f29;--tx:#eceaf3;--mu:#9a98a8;--ln:#35333f;--ac:#8d98ff;--ac2:#15141b;--ok:#5fd29a;--bad:#ff8a7a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 420px at 85% -80px,color-mix(in srgb,var(--ac) 14%,transparent),transparent),var(--bg);background-attachment:fixed;color:var(--tx);font:16px/1.5 "Pretendard","Noto Sans KR",system-ui,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+h1{font-size:24px;margin:0;font-weight:900;letter-spacing:-.02em;display:flex;align-items:center;gap:9px;flex-shrink:0}h1::before{content:"";width:12px;height:12px;border-radius:4px;background:var(--gr);transform:rotate(45deg)}
+.h-right{display:flex;align-items:center;gap:6px;flex-shrink:0}
+#privBtn{font:inherit;font-size:11px;font-weight:800;padding:6px 10px;border-radius:99px;border:1px solid var(--ln);background:var(--sf);color:var(--mu);cursor:pointer;box-shadow:var(--sh);white-space:nowrap;transition:background .15s,color .15s,border-color .15s}
+#privBtn.on{background:var(--tx);color:var(--bg);border-color:var(--tx)}
+#hc{font-variant-numeric:tabular-nums;font-size:12px;color:var(--tx);background:var(--sf);box-shadow:var(--sh);border:1px solid var(--ln);border-radius:99px;padding:6px 12px;font-weight:700;text-align:right;line-height:1.35}
+nav{display:flex;gap:4px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:4px;box-shadow:var(--sh);margin-bottom:18px}
+nav button{flex:1;background:none;border:0;border-radius:10px;padding:9px 0;font:inherit;font-weight:700;font-size:14px;color:var(--mu);cursor:pointer;transition:background .15s,color .15s}
+nav button.on{background:var(--gr);color:var(--ac2)}
+nav button:disabled{opacity:.35;cursor:not-allowed}
+.subnav{display:flex;gap:6px;margin-bottom:12px}
+.subnav button{flex:1;padding:9px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--mu);font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.subnav button.on{background:var(--sp);color:#fff;border-color:transparent}
+.badge-sp{display:inline-block;padding:2px 7px;border-radius:99px;font-size:11px;font-weight:800;background:var(--sp);color:#fff;margin-right:6px;vertical-align:middle}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:18px;padding:20px;margin-bottom:14px;box-shadow:var(--sh)}
+.card.sp-card{border-color:color-mix(in srgb,#ff7a45 55%,var(--ln))}
+.big{font-size:27px;font-weight:900;letter-spacing:-.02em;line-height:1.3;margin:4px 0 12px;word-break:keep-all}
+.clock{font-size:44px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:6px 0 14px;background:var(--gr);-webkit-background-clip:text;background-clip:text;color:transparent}
+.clock.sp-clock{background:var(--sp);-webkit-background-clip:text;background-clip:text;color:transparent}
+.mu{color:var(--mu);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button.b{font:inherit;font-weight:700;padding:12px 16px;border-radius:14px;border:1px solid var(--ln);background:var(--sf);color:var(--tx);cursor:pointer;flex:1;min-width:90px;transition:transform .08s,filter .15s}button.b:active{transform:scale(.97)}button.b:hover{filter:brightness(.97)}button.b.ib{flex:0;min-width:0;padding:6px 10px;font-size:16px;line-height:1}
+button.p{background:var(--gr);color:var(--ac2);border-color:transparent;box-shadow:0 6px 16px color-mix(in srgb,var(--ac) 35%,transparent)}
+button.sp{background:var(--sp);color:#fff;border-color:transparent;box-shadow:0 6px 16px rgba(224,109,27,.28)}
+button.ok{background:var(--ok);color:var(--ac2);border-color:var(--ok)}
+button.d{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.4;cursor:not-allowed}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+input,textarea{font:inherit;width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--ln);background:var(--bg);color:var(--tx)}
+textarea{min-height:110px;resize:vertical}
+label{display:block;font-weight:600;margin:12px 0 4px}
+.chk{display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:700;cursor:pointer}
+.chk input{width:auto;transform:scale(1.15)}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+li.m{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--ln);list-style:none}
+ul{padding:0;margin:0}
+img.pv{width:100%;max-height:360px;object-fit:contain;border-radius:10px;margin-top:10px;background:var(--bg)}
+pre{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;overflow-x:auto;margin:6px 0}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%;text-align:center;z-index:50}
+#toast.on{opacity:1}
+
+/* 프라이버시 블라인드 */
+.blind-wrap{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:10px;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--ln) 75%,transparent),color-mix(in srgb,var(--ln) 75%,transparent) 8px,color-mix(in srgb,var(--bg) 85%,transparent) 8px,color-mix(in srgb,var(--bg) 85%,transparent) 16px);border:1px dashed var(--mu);color:var(--tx);font-size:12px;font-weight:800;cursor:pointer;user-select:none;text-align:left;line-height:1.25}
+.blind-wrap:hover{border-color:var(--ac)}
+.blind-big{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px 16px;border-radius:14px;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--ln) 65%,transparent),color-mix(in srgb,var(--ln) 65%,transparent) 10px,color-mix(in srgb,var(--bg) 90%,transparent) 10px,color-mix(in srgb,var(--bg) 90%,transparent) 20px);border:1.5px dashed var(--mu);color:var(--tx);font-size:15px;font-weight:800;cursor:pointer;margin:4px 0 12px;text-align:center;line-height:1.35}
+.blind-big:hover{border-color:var(--ac)}
+.blind-cal{width:100%;padding:2px 3px;border-radius:5px;background:repeating-linear-gradient(-45deg,rgba(128,128,128,.35),rgba(128,128,128,.35) 5px,rgba(128,128,128,.12) 5px,rgba(128,128,128,.12) 10px);font-size:9px;font-weight:800;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+
+/* 돌림판 모달 */
+#wheelOverlay{position:fixed;inset:0;background:rgba(10,9,18,.62);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:20px;z-index:45}
+#wheelOverlay.on{display:flex}
+.wheel-box{width:100%;max-width:420px;background:var(--sf);border:1px solid var(--ln);border-radius:24px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.4);text-align:center}
+.wheel-stage{position:relative;width:210px;height:210px;margin:14px auto 16px;display:flex;align-items:center;justify-content:center}
+.wheel-pointer{position:absolute;top:-10px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--ac);z-index:3;filter:drop-shadow(0 2px 4px rgba(0,0,0,.35))}
+.wheel-box.sp-mode .wheel-pointer{border-top-color:#ff7a45}
+.wheel-disc{width:100%;height:100%;border-radius:50%;border:5px solid var(--ln);box-shadow:inset 0 0 0 6px var(--bg),0 10px 26px rgba(0,0,0,.22);transition:transform 1.35s cubic-bezier(.16,.88,.24,1);will-change:transform}
+.wheel-center{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--sf);border:3px solid var(--ln);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.2);z-index:2}
+.wheel-readout{background:var(--bg);border:1px solid var(--ln);border-radius:14px;padding:12px 14px;min-height:64px;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.wheel-picked{font-size:18px;font-weight:900;line-height:1.3;word-break:keep-all}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>잠금 미션</h1>
+  <div class="h-right">
+    <button id="privBtn" type="button" onclick="togglePrivacy()">프라이버시 OFF</button>
+    <span id="hc"></span>
+  </div>
+</header>
+<nav id="nav"></nav>
+<div id="v"></div>
+</main>
+
+<div id="wheelOverlay" aria-hidden="true">
+  <div class="wheel-box" id="wheelBox">
+    <div class="mu" id="wheelTag">미션 돌림판</div>
+    <div class="wheel-stage">
+      <div class="wheel-pointer"></div>
+      <div class="wheel-disc" id="wheelDisc"></div>
+      <div class="wheel-center" id="wheelIcon">🎯</div>
+    </div>
+    <div class="wheel-readout">
+      <div class="wheel-picked" id="wheelTitle">돌리는 중...</div>
+      <div class="mu" id="wheelSub"></div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+(function(){
+const K='mission_rand_v1',$=id=>document.getElementById(id);
+const SP_DURATION_MS=24*3600000;
+const SP_FAIL_PENALTY_PTS=10;
+
+let S,IMG='',tab='t',shopTab='time',spinning=false,wheelDeg=0;
+let privacyMode=false;
+let calTab='lock',cdDay=null,dd=true,warn=null;
+let revealed=new Set();
+
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){S=null}
+S=Object.assign({missions:[],msgs:{ok:[],bad:[]},note:null,cur:null,spCur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null,tickets:0,ptsBank:0,spFailExtra:0},S||{});
+try{IMG=localStorage.getItem(K+'_img')||''}catch(e){IMG=''}
+
+const save=q=>{if(!q)S.ts=Date.now();try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}if(!q)push()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>dk(new Date());
+function fmt(ms){ms=Math.max(0,ms);let s=Math.ceil(ms/1000),d=Math.floor(s/86400);s%=86400;const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(d?d+'일 ':'')+pad(h)+':'+pad(m)+':'+pad(s%60)}
+function toast(t){const e=$('toast');if(!e)return;e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2600)}
+const L=()=>S.log[today()]||(S.log[today()]={done:0,fail:0,spDone:0});
+const canSpToday=()=>(L().spDone||0)<1;
+const curPts=()=>S.g.st==='run'&&S.g.mode==='sw'?(S.g.pts||0):(S.ptsBank||0);
+const r2=v=>Math.round(v*100)/100;
+const isExtra=()=>L().done>=S.cfg.goal;
+const ptsNow=p=>isExtra()?r2(p*S.cfg.xr):p;
+
+function syncPrivBtn(){
+  const b=$('privBtn');
+  if(!b)return;
+  b.textContent=privacyMode?'프라이버시 ON':'프라이버시 OFF';
+  b.classList.toggle('on',privacyMode);
+}
+
+window.togglePrivacy=function(){
+  privacyMode=!privacyMode;
+  revealed.clear();
+  if(privacyMode&&tab==='l')tab='t';
+  syncPrivBtn();
+  render();
+  toast(privacyMode?'프라이버시 모드 ON: 미션·비고·메시지가 가려지고 등록 탭이 잠겨요':'프라이버시 모드 OFF');
+};
+
+window.revealBlind=function(ev,id){
+  if(ev){ev.stopPropagation();ev.preventDefault()}
+  revealed.add(id);
+  toast('블라인드 해제: 내용을 표시해요');
+  render();
+};
+
+function blindHtml(id,text,mode='inline'){
+  if(!privacyMode||revealed.has(id))return esc(text);
+  const safeId=esc(id);
+  if(mode==='big'){
+    return `<div class="blind-big" role="button" tabindex="0" onclick="revealBlind(event,'${safeId}')" onkeydown="if(event.key==='Enter'||event.key===' ')revealBlind(event,'${safeId}')">🔒 미션 내용 블라인드 · 눌러서 경고 해제 후 보기</div>`;
+  }
+  if(mode==='msg'){
+    return `<div class="blind-big" style="margin:4px 0 0" role="button" tabindex="0" onclick="revealBlind(event,'${safeId}')" onkeydown="if(event.key==='Enter'||event.key===' ')revealBlind(event,'${safeId}')">🔒 메시지 블라인드 · 눌러서 경고 해제 후 보기</div>`;
+  }
+  if(mode==='cal'){
+    return `<span class="blind-cal" role="button" tabindex="0" onclick="revealBlind(event,'${safeId}')" onkeydown="if(event.key==='Enter'||event.key===' ')revealBlind(event,'${safeId}')">🔒 비고(클릭)</span>`;
+  }
+  return `<span class="blind-wrap" role="button" tabindex="0" onclick="revealBlind(event,'${safeId}')" onkeydown="if(event.key==='Enter'||event.key===' ')revealBlind(event,'${safeId}')">🔒 블라인드(클릭)</span>`;
+}
+
+function addPts(v){
+  if(!v)return;
+  if(S.g.st==='run'&&S.g.mode==='sw'){S.g.pts=r2((S.g.pts||0)+v);if(S.g.pts>=tgt()){S.g.st='done';endLock(today());tab='t'}}
+  else S.ptsBank=r2((S.ptsBank||0)+v);
+}
+function spendPts(c){
+  if(S.g.st==='run'&&S.g.mode==='sw')S.g.pts=r2((S.g.pts||0)-c);
+  else S.ptsBank=Math.max(0,r2((S.ptsBank||0)-c));
+}
+function addTargetPenalty(pts){
+  if(!pts)return;
+  if(S.g.st==='run'&&S.g.mode==='sw')S.g.extra=(S.g.extra||0)+pts;
+  else S.spFailExtra=(S.spFailExtra||0)+pts;
+}
+
+function addPen(h,why){
+  if(S.g.st!=='run'){toast(why+': 전체 타이머가 꺼져 있어 기간이 추가되지 않았어요');return}
+  S.g.end+=h*3600000;toast(why+': +'+h+'시간 추가');
+}
+function checkDays(){
+  if(S.g.st!=='run')return;
+  let c=S.checked||S.g.startDay,t=today(),n=0;
+  while(n++<400){
+    const d=new Date(c+'T12:00:00');d.setDate(d.getDate()+1);const nx=dk(d);
+    if(nx>=t||new Date(nx+'T00:00:00').getTime()>S.g.end)break;
+    const l=S.log[nx]||{done:0,fail:0},missed=S.cfg.goal-l.done-l.fail;
+    if(S.g.mode==='sw'){if(S.cfg.swp>0&&l.done<S.cfg.goal&&!lockedOn(nx)&&!S.keep[nx]){S.g.extra=(S.g.extra||0)+S.cfg.swp;toast(nx+' 목표 미달·잠금 안 됨: 해제 포인트 +'+S.cfg.swp)}}else if(missed>=S.cfg.thr)addPen(S.cfg.dpen,nx+' 미션 '+missed+'개 미수행');
+    c=nx;
+  }
+  if(c!==S.checked){S.checked=c;save()}
+}
+
+const mPts=m=>m.p===undefined?S.cfg.pp:m.p;
+const normalPool=()=>S.missions.filter(x=>!x.sp);
+const specialPool=()=>S.missions.filter(x=>!!x.sp);
+function toDrawnObj(x){return {t:x.t,m:x.m,p:mPts(x),sp:!!x.sp}}
+
+function buildConic(count,isSp){
+  const segs=Math.max(2,Math.min(12,count));
+  const palNormal=['#6a5cff','#4938e3','#7f73ff','#3829b8','#8c82ff','#5746ef'];
+  const palSp=['#e06d1b','#c84b31','#ff8c42','#b8325a','#f29f4b','#a82849'];
+  const pal=isSp?palSp:palNormal;
+  const step=360/segs;
+  const stops=[];
+  for(let i=0;i<segs;i++){
+    const c=pal[i%pal.length];
+    stops.push(c+' '+(i*step).toFixed(1)+'deg '+((i+1)*step).toFixed(1)+'deg');
+  }
+  return 'conic-gradient('+stops.join(',')+')';
+}
+
+function runWheelSpin(candidates,picked,isSp,extraCount,onFinish){
+  if(spinning)return;
+  spinning=true;
+  const ov=$('wheelOverlay'),box=$('wheelBox'),disc=$('wheelDisc'),icon=$('wheelIcon'),tag=$('wheelTag'),title=$('wheelTitle'),sub=$('wheelSub');
+  box.classList.toggle('sp-mode',!!isSp);
+  tag.textContent=isSp?'🔥 스페셜 미션 돌림판':'🎯 일반 미션 돌림판';
+  icon.textContent=isSp?'🔥':'🎲';
+  disc.style.background=buildConic(candidates.length,!!isSp);
+
+  const list=candidates.length?candidates:[picked];
+  const segCount=Math.max(2,Math.min(12,list.length));
+  const idxInList=Math.max(0,list.findIndex(x=>x.t===picked.t));
+  const segAngle=360/segCount;
+  const targetMod=(360-((idxInList%segCount)*segAngle+segAngle/2))%360;
+  const curMod=((wheelDeg%360)+360)%360;
+  let delta=(targetMod-curMod+360)%360;
+  if(delta<120)delta+=360;
+  wheelDeg+=360*4+delta;
+
+  ov.classList.add('on');
+  ov.setAttribute('aria-hidden','false');
+
+  disc.style.transition='none';
+  disc.style.transform='rotate('+curMod+'deg)';
+  void disc.offsetWidth;
+  disc.style.transition='transform 1.35s cubic-bezier(.16,.88,.24,1)';
+  disc.style.transform='rotate('+wheelDeg+'deg)';
+
+  const maskTitle=t=>privacyMode?'🔒 미션 블라인드':t;
+  const subOf=x=>x.sp?'24시간 타이머 · 즉시 +🎟️1 · 완수 시 +'+mPts(x)+'P':(x.m?x.m+'분 · ':'')+ptsNow(mPts(x))+'P';
+  let step=0;
+  const ticker=setInterval(()=>{
+    step++;
+    const sample=list[step%list.length];
+    title.textContent=maskTitle(sample.t);
+    sub.textContent=subOf(sample);
+  },85);
+
+  setTimeout(()=>{
+    clearInterval(ticker);
+    title.textContent=maskTitle(picked.t);
+    sub.textContent=(isSp?'24시간 타이머 시작 · 즉시 +🎟️1 · 완수 시 +'+mPts(picked)+'P':(picked.m?picked.m+'분 · ':'')+ptsNow(mPts(picked))+'P')+(extraCount>0?' (외 '+extraCount+'개 대기)':'');
+    setTimeout(()=>{
+      ov.classList.remove('on');
+      ov.setAttribute('aria-hidden','true');
+      spinning=false;
+      onFinish();
+    },480);
+  },1380);
+}
+
+function startSpecial(m){
+  const now=Date.now();
+  S.lastSp=m.t;
+  S.note=null;
+  L().spDone=(L().spDone||0)+1;
+  S.tickets=(S.tickets||0)+1;
+  S.spCur={t:m.t,m:m.m,p:mPts(m),sp:true,end:now+SP_DURATION_MS,ticketGiven:true};
+}
+
+function normalSpin(n,first,wheelPool){
+  const pool=normalPool();
+  if(!pool.length){save();render();return toast('등록된 일반 미션이 없어요')}
+  const lst=[];
+  if(first)lst.push(first);
+  let bag=[...pool].sort(()=>Math.random()-.5);
+  while(lst.length<n){
+    if(!bag.length)bag=[...pool].sort(()=>Math.random()-.5);
+    lst.push(bag.shift());
+  }
+  const m=lst.shift();
+  runWheelSpin(wheelPool||pool,m,false,lst.length,()=>{
+    S.q=lst.map(toDrawnObj);
+    S.last=m.t;dn=null;
+    S.note=null;
+    S.cur={t:m.t,m:m.m,p:mPts(m),sp:false,rem:m.m*60000,end:0,run:false};
+    save();render();
+  });
+}
+
+window.draw=function(isSpecial){
+  if(spinning)return;
+  if(isSpecial){
+    if(!canSpToday())return toast('스페셜 미션은 1일에 최대 1개만 가능해요');
+    if(S.spCur)return toast('이미 진행 중인 스페셜 미션이 있어요');
+    const pool=specialPool();
+    if(!pool.length)return toast('등록된 스페셜 미션이 없어요');
+    let cand=pool;
+    if(cand.length>1&&S.lastSp)cand=cand.filter(x=>x.t!==S.lastSp);
+    const m=cand[Math.floor(Math.random()*cand.length)];
+    runWheelSpin(pool,m,true,0,()=>{
+      startSpecial(m);
+      save();render();
+      toast('스페셜 미션 시작! 타임 상점 이용권 1개 지급 (포인트는 완수 후 +'+mPts(m)+'P)');
+    });
+    return;
+  }
+
+  const nPool=normalPool();
+  const spOk=canSpToday()&&!S.spCur&&specialPool().length>0;
+  const pool=spOk?nPool.concat(specialPool()):nPool;
+  if(!pool.length)return toast('등록된 일반 미션이 없어요');
+  const n=dnVal();
+  let p=pool;if(p.length>1&&S.last)p=p.filter(x=>x.t!==S.last);
+  const first=p[Math.floor(Math.random()*p.length)];
+  if(first.sp){
+    runWheelSpin(pool,first,true,0,()=>{
+      startSpecial(first);
+      save();render();
+      toast('🔥 스페셜 미션 당첨! 24시간 시작 · 🎟️1장 지급 — 일반 돌림판을 한 번 더 돌려요');
+      setTimeout(()=>normalSpin(n,null),700);
+    });
+    return;
+  }
+  normalSpin(n,first,pool);
+};
+
+window.toggleNormal=function(){const c=S.cur,n=Date.now();if(!c)return;if(c.run){c.rem=Math.max(0,c.end-n);c.run=false}else{c.end=n+c.rem;c.run=true}save();render()};
+const remObj=c=>c&&c.run?Math.max(0,c.end-Date.now()):(c?c.rem:0);
+const spRemMs=()=>S.spCur?Math.max(0,(S.spCur.end||0)-Date.now()):0;
+function setNote(k){const a=S.msgs[k];S.note=a.length?{k,t:a[Math.floor(Math.random()*a.length)],id:Date.now()}:null}
+
+window.doneNormal=function(){
+  if(!S.cur||(S.cur.m>0&&remObj(S.cur)>0))return;
+  const extra=isExtra(),earnedPts=ptsNow(S.cur.p||0);
+  L().done++;
+  addPts(earnedPts);
+  S.cur=null;nextQ();setNote('ok');save();render();
+  if(!S.note)toast('일반 미션 완수! +'+earnedPts+'P'+(extra?' (추가 미션 ×'+S.cfg.xr+')':''));
+};
+window.giveupNormal=function(){
+  if(!S.cur)return;
+  L().fail++;S.cur=null;nextQ();setNote('bad');
+  if(S.g.mode!=='sw')addPen(S.cfg.pen,'미션 포기');
+  else if(S.g.st==='run'&&S.cfg.swf>0){S.g.extra=(S.g.extra||0)+S.cfg.swf;toast('미션 포기: 해제 포인트 +'+S.cfg.swf)}
+  save();render();
+};
+window.doneSp=function(){
+  if(!S.spCur||spRemMs()>0)return;
+  const earnedPts=S.spCur.p||0;
+  L().spOk=(L().spOk||0)+1;
+  addPts(earnedPts);
+  S.spCur=null;
+  setNote('ok');
+  save();render();
+  toast('스페셜 미션 완수! +'+earnedPts+'P 획득');
+};
+window.giveupSp=function(){
+  if(!S.spCur)return;
+  L().spGive=(L().spGive||0)+1;
+  addTargetPenalty(SP_FAIL_PENALTY_PTS);
+  S.spCur=null;
+  setNote('bad');
+  save();render();
+  toast('스페셜 미션 포기: 최종 해제 요구 포인트 +'+SP_FAIL_PENALTY_PTS+'점 증가!');
+};
+
+window.del=function(i){S.missions.splice(i,1);save();render()};
+window.bulk=function(){
+  const lines=$('bt').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;
+  lines.forEach(l=>{
+    const a=l.split('|').map(x=>x.trim());
+    let t=a[0],m=Math.max(0,parseFloat(a[1])||0);
+    let p=a[2]!==undefined&&a[2]!==''?Math.max(0,parseFloat(a[2])||0):undefined;
+    const flag=(a[3]||'').toLowerCase();
+    const sp=['1','true','y','yes','스페셜','special','sp'].includes(flag);
+    if(t){
+      const item={t,m};
+      if(p!==undefined)item.p=p;
+      if(sp)item.sp=true;
+      S.missions.push(item);n++;
+    }
+  });
+  save();render();toast(n+'개 추가됨');
+};
+const expTxt=()=>S.missions.map(m=>{
+  const hasP=m.p!==undefined||m.sp;
+  const base=m.t+(hasP?' | '+(m.m||0)+' | '+(m.p!==undefined?m.p:S.cfg.pp):m.m?' | '+m.m:'');
+  return m.sp?base+' | 스페셜':base;
+}).join('\n');
+window.exp=function(){const t=expTxt();if(!t)return toast('내보낼 미션이 없어요');
+  const fb=()=>{const e=$('ex');if(!e)return;e.select();try{document.execCommand('copy');toast('복사됨')}catch(_){toast('텍스트를 직접 복사해 주세요')}};
+  try{navigator.clipboard.writeText(t).then(()=>toast('복사됨'),fb)}catch(e){fb()}};
+window.addMsg=function(k){const a=$('mg_'+k).value.split('\n').map(x=>x.trim()).filter(Boolean);S.msgs[k].push(...a);save();render();toast(a.length+'개 추가됨')};
+window.delMsg=function(k,i){S.msgs[k].splice(i,1);save();render()};
+const msgBox=(k,n)=>`<div class="card"><b>${n} 시 메시지 ${S.msgs[k].length}개</b><p class="mu">줄마다 하나씩 추가하면 랜덤으로 나와요.</p><ul>`+S.msgs[k].map((t,i)=>`<li class="m"><span>${esc(t)}</span><span style="display:flex;gap:6px"><button class="b ib" aria-label="수정" onclick="edOpen('${k}',${i})">✏️</button><button class="b ib" aria-label="삭제" onclick="delMsg('${k}',${i})">🗑️</button></span></li>`).join('')+`</ul><textarea id="mg_${k}" style="min-height:70px;margin-top:8px"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="addMsg('${k}')">추가</button></div>`;
+
+let SY={},pt;try{SY=JSON.parse(localStorage.getItem(K+'_sync'))||{}}catch(e){SY={}}
+const saveSY=()=>{try{localStorage.setItem(K+'_sync',JSON.stringify(SY))}catch(e){}};
+const pack=()=>JSON.stringify({S,IMG});
+const H=()=>({Authorization:'Bearer '+SY.token,Accept:'application/vnd.github+json','Content-Type':'application/json'});
+const sm=t=>{SY.msg=t;if($('sy'))$('sy').textContent=t};
+function apply(o){S=Object.assign({missions:[],msgs:{ok:[],bad:[]},note:null,cur:null,spCur:null,cfg:{goal:1,pen:24,dpen:24,thr:2},g:{st:'idle'},log:{},checked:null,tickets:0,ptsBank:0,spFailExtra:0},o.S);fix();IMG=o.IMG||'';try{localStorage.setItem(K+'_img',IMG)}catch(e){}save(true)}
+function push(now){if(!SY.token)return;clearTimeout(pt);pt=setTimeout(doPush,now?0:3000)}
+async function doPush(){try{const f={'mission.json':{content:pack()}},u='https://api.github.com/gists';
+  const r=SY.id?await fetch(u+'/'+SY.id,{method:'PATCH',headers:H(),body:JSON.stringify({files:f})}):await fetch(u,{method:'POST',headers:H(),body:JSON.stringify({description:'random-mission',public:false,files:f})});
+  if(!r.ok)throw 0;const j=await r.json();if(!SY.id)SY.id=j.id;saveSY();if($('si'))$('si').value=SY.id;sm('올림 '+new Date().toLocaleTimeString())}catch(e){sm('동기화 실패 (토큰/네트워크 확인)')}}
+async function pull(force){if(!SY.token||!SY.id)return;try{const r=await fetch('https://api.github.com/gists/'+SY.id,{headers:H()});if(!r.ok)throw 0;const j=await r.json(),f=j.files['mission.json'];
+  const o=JSON.parse(f.truncated?await(await fetch(f.raw_url)).text():f.content);
+  if(force||((o.S&&o.S.ts)||0)>(S.ts||0)){apply(o);render();toast('다른 기기 데이터를 불러왔어요')}else sm('최신 상태예요')}catch(e){if(force)toast('불러오기 실패 (토큰/ID 확인)')}}
+function rd(){SY.token=$('sk').value.trim();SY.id=$('si').value.trim();saveSY();if(!SY.token){toast('토큰을 입력해 주세요');return false}return true}
+window.syncOn=function(){if(rd())SY.id?pull(true):push(true)};
+window.syncPush=function(){if(rd()){if(!SY.id)return toast('Gist ID가 없어요. 연결을 먼저 눌러 주세요');push(true)}};
+window.bkSave=function(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([pack()],{type:'application/json'}));a.download='mission-backup-'+today()+'.json';a.click()};
+window.bkLoad=function(f){if(!f)return;const r=new FileReader();r.onload=()=>{try{apply(JSON.parse(r.result));save();render();toast('불러왔어요')}catch(e){toast('파일 형식이 올바르지 않아요')}};r.readAsText(f)};
+
+const fix=()=>{
+  S.cfg=Object.assign({goal:2,pen:24,dpen:24,thr:2,pp:1,target:10,swh:8,swp:10,swf:3,xr:0.5},S.cfg);
+  if(!S.v2){if(S.cfg.goal===1)S.cfg.goal=2;if(S.cfg.swp===3)S.cfg.swp=10;S.v2=1}
+  if(S.tm===undefined)S.tm='sw';
+  if(S.tickets===undefined)S.tickets=0;
+  if(S.ptsBank===undefined)S.ptsBank=0;
+  if(S.spFailExtra===undefined)S.spFailExtra=0;
+  if(S.spCur===undefined)S.spCur=null;
+  S.disc=S.disc||{};S.keep=S.keep||{};S.adj=S.adj||{};S.cals=S.cals||[];S.shop=S.shop||[];S.buys=S.buys||[];S.locks=S.locks||[];S.segs=S.segs||[];S.q=S.q||[];
+  if(S.cur&&S.cur.sp){S.spCur=S.cur;S.cur=null}
+  if(S.cur&&S.cur.p===undefined)S.cur.p=S.cfg.pp;
+  if(S.spCur){
+    if(S.spCur.p===undefined)S.spCur.p=S.cfg.pp;
+    if(!S.spCur.end)S.spCur.end=Date.now()+(S.spCur.rem||SP_DURATION_MS);
+    if(!S.spCur.ticketGiven){
+      S.tickets=(S.tickets||0)+1;
+      S.spCur.ticketGiven=true;
+    }
+  }
+  if(!S.g||typeof S.g!=='object')S.g={st:'idle'};
+  if(S.g.st==='run'&&S.g.mode==='sw'&&S.g.run===undefined){S.g.run=true;S.g.acc=0;S.g.seg=S.g.start;S.segs.push({s:S.g.start,e:null})}
+  S.notes=S.notes||{};
+  if(S.g.st==='run'&&!S.locks.some(l=>!l.e))S.locks.push({s:S.g.startDay,e:null,m:S.g.mode||'timer'})
+};
+const endLock=d=>{const l=[...S.locks].reverse().find(x=>!x.e);if(l)l.e=d;const s=S.segs.find(x=>!x.e);if(s)s.e=Date.now()};
+
+let sel=today(),cm=new Date();cm.setDate(1);
+window.openDay=function(k){sel=k;pop=true;render()};
+window.closePop=function(){pop=false;render()};
+window.closeEd=function(){ed=null;render()};
+window.openBf=function(){const b=$('bf');if(b)b.click()};
+window.cmv=function(n){cm=new Date(cm.getFullYear(),cm.getMonth()+n,1);render()};
+function lockedOn(d){const g=S.g,run=g.st==='run';return S.locks.some(l=>{if(l.m==='sw')return false;const e=l.e||(run&&g.mode!=='sw'?dk(new Date(g.end)):today());return d>=l.s&&d<=e})||(()=>{const v=swMap()[d]||0;return v>0&&v>=reqMs(d)})()}
+function cal(){
+  const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),t=today();
+  let cells='',cnt=0;
+  for(let i=0;i<first;i++)cells+='<div></div>';
+  for(let d=1;d<=n;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d),lk=lockedOn(k),lg=S.log[k];if(lk)cnt++;
+    const noteContent=S.notes[k]?blindHtml('cal_cell_'+k,S.notes[k],'cal'):'';
+    cells+=`<button onclick="openDay('${k}')" style='border:0;font-family:inherit;cursor:pointer;min-height:62px;min-width:0;padding:3px 2px;overflow:hidden;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;font-size:13px;color:var(--tx);${lk?'background:var(--gr);color:var(--ac2);'+(k>t?'opacity:.55;':''):'background:var(--bg);'}${k===t?'outline:2px solid var(--tx);':''}${k===sel?'box-shadow:0 0 0 3px var(--ok);':''}'>${d}<span style='font-size:10px'>${lk?'🔒':S.keep[k]?'🎫':''}${lg&&lg.done?'✓'+lg.done:''}</span><span style='font-size:9px;line-height:1.15;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;word-break:break-all'>${noteContent}</span></button>`}
+  return `<div class='card'><div class='row' style='align-items:center;justify-content:space-between;flex-wrap:nowrap'><button class='b' style='flex:0;min-width:44px' onclick='cmv(-1)'>‹</button><b>${y}년 ${mo+1}월</b><button class='b' style='flex:0;min-width:44px' onclick='cmv(1)'>›</button></div><div style='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center'>`+['일','월','화','수','목','금','토'].map(x=>`<div class='mu'>${x}</div>`).join('')+cells+`</div><p class='mu'>이번 달 잠금 ${cnt}일 · 누적 ${lockDays()}일 · 🔒 잠금 날짜 (흐린 칸은 예정) · ✓ 완수 수 · 날짜를 누르면 비고·잠금을 수정해요</p></div>`
+    +`<div class='card'><b>${cm.getMonth()+1}월 비고</b><div id='nl' style='margin-top:6px'>${nlist()}</div></div>`
+    +calPop()}
+function nlist(){const p=cm.getFullYear()+'-'+pad(cm.getMonth()+1)+'-',a=Object.keys(S.notes).filter(k=>k.startsWith(p)&&S.notes[k]).sort();return a.length?a.map(k=>`<div style='padding:4px 0'><b>${+k.slice(8)}일</b> ${blindHtml('cal_list_'+k,S.notes[k],'inline')}</div>`).join(''):`<span class='mu'>이번 달 비고가 없어요</span>`}
+window.setDn=function(v){if(v.trim())S.notes[sel]=v;else delete S.notes[sel];save();if($('nl'))$('nl').innerHTML=nlist()};
+let pop=false;
+const addD=(k,n)=>{const d=new Date(k+'T12:00:00');d.setDate(d.getDate()+n);return dk(d)};
+window.toggleLock=function(){
+  const d=sel,m=S.locks.filter(l=>l.m==='manual'&&l.e&&d>=l.s&&d<=l.e);
+  if(m.length){S.locks=S.locks.filter(l=>!m.includes(l));m.forEach(l=>{if(l.s<d)S.locks.push({s:l.s,e:addD(d,-1),m:'manual'});if(l.e>d)S.locks.push({s:addD(d,1),e:l.e,m:'manual'})})}
+  else S.locks.push({s:d,e:d,m:'manual'});
+  save();render()};
+function calPop(){
+  if(!pop)return '';
+  const lk=lockedOn(sel),man=S.locks.some(l=>l.m==='manual'&&l.e&&sel>=l.s&&sel<=l.e),lg=S.log[sel]||{done:0,fail:0};
+  const hasNote=!!(S.notes[sel]&&S.notes[sel].trim());
+  const noteBlind=privacyMode&&hasNote&&!revealed.has('cal_pop_'+sel);
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closePop()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))'><div style='display:flex;justify-content:space-between;align-items:center'><b style='font-size:18px'>${sel.replace(/-/g,'.')}</b><span class='mu'>${lk?'🔒 잠금일':S.keep[sel]?'🎫 이어가기권 적용':'잠금 아님'}</span></div><div class='mu'>완수 ${lg.done} · 포기 ${lg.fail}</div><label>비고</label>${noteBlind?`<div class='blind-big' style='margin:4px 0 0' role='button' tabindex='0' onclick="revealBlind(event,'cal_pop_${esc(sel)}')">🔒 비고 블라인드 · 눌러서 경고 해제 후 보기</div>`:`<textarea style='min-height:90px' placeholder='이 날의 비고' oninput='setDn(this.value)'>${esc(S.notes[sel]||'')}</textarea>`}<div class='row' style='margin-top:10px'><button class='b' ${lk&&!man?'disabled':''} onclick='toggleLock()'>${man?'🔓 이 날 잠금 해제':lk?'타이머·스탑워치 잠금일':'🔒 이 날 잠금 추가'}</button><button class='b p' onclick='closePop()'>닫기</button></div></div></div>`}
+
+const swEl=()=>Math.max(0,(S.g.acc||0)+(S.g.run?Date.now()-(S.g.seg||Date.now()):0));
+window.swToggle=function(){const g=S.g,n=Date.now();if(g.run){g.acc=(g.acc||0)+(n-(g.seg||n));g.run=false;const s=S.segs.find(x=>!x.e);if(s)s.e=n}else{g.seg=n;g.run=true;S.segs.push({s:n,e:null})}save();render()};
+window.swAdd=function(){
+  const ms=((parseFloat($('ah').value)||0)*60+(parseFloat($('am').value)||0))*60000;
+  if(!ms)return toast('시간을 입력해 주세요');
+  S.g.acc=Math.max(0,(S.g.acc||0)+ms);
+  const t=today();S.adj=S.adj||{};
+  S.adj[t]=(S.adj[t]||0)+ms;
+  save();render();toast('시간이 반영됐어요 (오늘 잠금 시간에도 반영)')};
+window.resetFail=function(){L().fail=0;save();render();toast('오늘 포기 카운트를 초기화했어요')};
+function lockDays(){const t=today(),set=new Set();
+  const add=(a,b)=>{if(b>t)b=t;for(let d=a,n=0;d<=b&&n<4000;d=addD(d,1),n++)set.add(d)};
+  S.locks.forEach(l=>{if(l.m!=='sw')add(l.s,l.e||t)});
+  const sm=swMap();Object.keys(sm).forEach(d=>{if(sm[d]>0&&sm[d]>=reqMs(d)&&d<=t)set.add(d)});
+  return set.size}
+const tgt=()=>S.cfg.target+(S.g.extra||0)+(S.g.st==='run'&&S.g.mode==='sw'?0:(S.spFailExtra||0));
+
+const okColor=c=>/^#[0-9a-fA-F]{6}$/.test(c||'')?c:'#6a5cff';
+const curCal=()=>S.cals.find(x=>x.id===calTab);
+const chipsOf=(c,k)=>(c.marks[k]||[]).map(id=>c.opts.find(o=>o.id===id)).filter(Boolean);
+const chip=o=>`<span style='display:inline-flex;align-items:center;justify-content:center;min-width:16px;height:16px;padding:0 2px;border-radius:5px;font-size:11px;line-height:1;color:${okColor(o.c)};background:color-mix(in srgb,${okColor(o.c)} 30%,transparent);box-shadow:inset 0 -2px 0 ${okColor(o.c)}'>${o.e?esc(o.e):'●'}</span>`;
+window.setCalTab=function(id){calTab=id;cdDay=null;render()};
+window.addCal=function(){const c={id:'k'+Date.now(),name:'새 달력',opts:[],marks:{}};S.cals.push(c);calTab=c.id;save();render();toast('새 달력을 만들었어요. 아래에서 이름과 항목을 설정해 주세요')};
+window.renCal=function(v){const c=curCal();if(!c)return;c.name=v.trim()||'달력';save();const b=document.querySelector('.subnav button.on');if(b)b.textContent=c.name};
+window.askDelCal=function(){const c=curCal();if(!c)return;warn={ic:'🗑️',t:'달력 삭제',m:'“'+c.name+'” 달력과 모든 표시 기록이 삭제돼요.',ok:'삭제',d:true,fn:'delCal',arg:c.id};render()};
+window.closeWarn=function(){warn=null;render()};
+window.okWarn=function(){const w=warn;warn=null;if(w&&w.fn==='enterCal'){tab='c';pop=false}else if(w&&w.fn==='delCal'){S.cals=S.cals.filter(x=>x.id!==w.arg);calTab='lock';cdDay=null;save();toast('달력을 삭제했어요')}render()};
+window.openCd=function(k){cdDay=k;dd=true;render()};
+window.closeCd=function(){cdDay=null;render()};
+window.toggleDd=function(){dd=!dd;render()};
+window.togCd=function(id){const c=curCal();if(!c||!cdDay)return;const a=c.marks[cdDay]||[],i=a.indexOf(id);if(i>=0)a.splice(i,1);else a.push(id);if(a.length)c.marks[cdDay]=a;else delete c.marks[cdDay];save();render()};
+window.addOpt=function(){const c=curCal(),n=$('opn').value.trim();if(!c)return;if(!n)return toast('항목 이름을 입력해 주세요');c.opts.push({id:'o'+Date.now(),n,e:$('ope').value.trim().slice(0,4),c:okColor($('opc').value)});save();render()};
+window.delOpt=function(i){const c=curCal();if(!c)return;const o=c.opts[i];c.opts.splice(i,1);if(o)Object.keys(c.marks).forEach(k=>{c.marks[k]=c.marks[k].filter(x=>x!==o.id);if(!c.marks[k].length)delete c.marks[k]});save();render()};
+window.edOpt=function(i){ed={k:'opt',cal:calTab,i};render()};
+function calHead(){return `<div class='subnav' style='flex-wrap:wrap'><button class='${calTab==='lock'?'on':''}' onclick="setCalTab('lock')">🔒 잠금</button>${S.cals.map(c=>`<button class='${calTab===c.id?'on':''}' onclick="setCalTab('${c.id}')">${esc(c.name)}</button>`).join('')}<button style='flex:0 0 auto;padding:9px 14px' aria-label='달력 추가' onclick='addCal()'>➕</button></div>`}
+function custCal(){
+  const c=curCal();if(!c){calTab='lock';return cal()}
+  const y=cm.getFullYear(),mo=cm.getMonth(),first=new Date(y,mo,1).getDay(),n=new Date(y,mo+1,0).getDate(),t=today();
+  let cells='';for(let i=0;i<first;i++)cells+='<div></div>';
+  for(let d=1;d<=n;d++){const k=y+'-'+pad(mo+1)+'-'+pad(d),ch=chipsOf(c,k);
+    cells+=`<button onclick="openCd('${k}')" style='border:0;font-family:inherit;cursor:pointer;min-height:62px;min-width:0;padding:3px 2px;overflow:hidden;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-size:13px;background:var(--bg);color:var(--tx);${k===t?'outline:2px solid var(--tx);':''}'>${d}<span style='display:flex;flex-wrap:wrap;gap:2px;justify-content:center'>${ch.slice(0,6).map(chip).join('')}${ch.length>6?`<span style='font-size:9px'>+${ch.length-6}</span>`:''}</span></button>`}
+  const legend=c.opts.length?c.opts.map(o=>chip(o)+' '+esc(o.n)).join(' · '):'아래에서 드롭다운 항목을 추가해 주세요';
+  return `<div class='card'><div class='row' style='align-items:center;justify-content:space-between;flex-wrap:nowrap'><button class='b' style='flex:0;min-width:44px' onclick='cmv(-1)'>‹</button><b>${esc(c.name)} · ${y}년 ${mo+1}월</b><button class='b' style='flex:0;min-width:44px' onclick='cmv(1)'>›</button></div><div style='display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:12px;text-align:center'>`+['일','월','화','수','목','금','토'].map(x=>`<div class='mu'>${x}</div>`).join('')+cells+`</div><p class='mu' style='line-height:1.9'>날짜를 누르면 항목을 여러 개 고를 수 있어요<br>${legend}</p></div>`
+  +cdPop()
+  +`<div class='card'><b>달력 설정</b><label>달력 이름</label><input value="${esc(c.name)}" onchange="renCal(this.value)"><label>드롭다운 항목 (${c.opts.length})</label><ul>${c.opts.map((o,i)=>`<li class='m'><span>${chip(o)} ${esc(o.n)}</span><span style='display:flex;gap:6px'><button class='b ib' aria-label='수정' onclick='edOpt(${i})'>✏️</button><button class='b ib' aria-label='삭제' onclick='delOpt(${i})'>🗑️</button></span></li>`).join('')}</ul><div class='row' style='margin-top:10px;align-items:flex-end'><div style='flex:2;min-width:120px'><label>이름</label><input id='opn' placeholder='예: 운동'></div><div style='flex:1;min-width:70px'><label>이모지</label><input id='ope' placeholder='🏃' maxlength='4'></div><div style='flex:1;min-width:70px'><label>색상</label><input id='opc' type='color' value='#6a5cff' style='padding:2px;height:46px'></div></div><button class='b p' style='width:100%;margin-top:12px' onclick='addOpt()'>항목 추가</button><button class='b d' style='width:100%;margin-top:10px' onclick='askDelCal()'>🗑️ 이 달력 삭제</button></div>`}
+function cdPop(){
+  const c=curCal();if(!c||!cdDay)return '';const on_=c.marks[cdDay]||[],ch=chipsOf(c,cdDay);
+  const rows=c.opts.length?c.opts.map(o=>`<label class='chk' style='margin:0;padding:11px 12px;border-bottom:1px solid var(--ln)'><input type='checkbox' ${on_.includes(o.id)?'checked':''} onchange="togCd('${o.id}')"><span style='width:12px;height:12px;border-radius:50%;background:${okColor(o.c)};flex:none'></span><span>${esc(o.e||'')} ${esc(o.n)}</span></label>`).join(''):`<div class='mu' style='padding:12px'>항목이 없어요. 달력 아래 설정에서 먼저 추가해 주세요.</div>`;
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closeCd()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))'><div style='display:flex;justify-content:space-between;align-items:center'><b style='font-size:18px'>${cdDay.replace(/-/g,'.')}</b><span class='mu'>${esc(c.name)}</span></div><label>표시 선택 (여러 개 가능)</label><button class='b' style='width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left' onclick='toggleDd()'><span style='display:flex;gap:4px;flex-wrap:wrap'>${ch.length?ch.map(chip).join(''):'<span class="mu">선택 안 함</span>'}</span><span>${dd?'▴':'▾'}</span></button>${dd?`<div style='border:1px solid var(--ln);border-radius:12px;margin-top:6px;max-height:260px;overflow:auto'>${rows}</div>`:''}<button class='b p' style='width:100%;margin-top:12px' onclick='closeCd()'>닫기</button></div></div>`}
+function optPop(){
+  const c=S.cals.find(x=>x.id===ed.cal),o=c&&c.opts[ed.i];if(!o){ed=null;return ''}
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closeEd()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))'><b style='font-size:18px'>✏️ 항목 수정</b><label>이름</label><input id='et' value="${esc(o.n)}"><div class='row'><div style='flex:1'><label>이모지</label><input id='eo' value="${esc(o.e||'')}" maxlength='4'></div><div style='flex:1'><label>색상</label><input id='ec' type='color' value='${okColor(o.c)}' style='padding:2px;height:46px'></div></div><div class='row' style='margin-top:14px'><button class='b' onclick='closeEd()'>취소</button><button class='b p' onclick='edSave()'>저장</button></div></div></div>`}
+function warnPop(){
+  if(!warn)return '';
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60'><div class='card' style='width:100%;max-width:380px;margin:0;text-align:center'><div style='font-size:36px'>${warn.ic||'⚠️'}</div><b style='font-size:18px'>${esc(warn.t)}</b><p class='mu'>${esc(warn.m)}</p><div class='row'><button class='b' onclick='closeWarn()'>취소</button><button class='b ${warn.d?'d':'p'}' onclick='okWarn()'>${esc(warn.ok||'계속')}</button></div></div></div>`}
+let ed=null;
+function swLockTxt(){const thr=reqMs(today()),got=swMap()[today()]||0;if(S.keep[today()]&&!lockedOn(today()))return '🎫 이어가기권 적용 중 · 오늘 누적 '+fmt(got)+' / 요구 '+fmt(thr);
+  if(lockedOn(today()))return '🔒 오늘은 이미 잠금일이에요'+' · 오늘 누적 '+fmt(got);
+  if(!S.g.run)return '일시정지 중 · 오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음';
+  return '오늘 누적 '+fmt(got)+' · 잠금까지 '+fmt(thr-got)+' 남음'}
+window.edOpen=function(k,i){ed={k,i};render()};
+window.edSave=function(){const e=ed,t=$('et').value.trim();if(!t)return toast('내용을 입력해 주세요');
+  if(e.k==='opt'){const c=S.cals.find(x=>x.id===e.cal),o=c&&c.opts[e.i];if(o){o.n=t;o.e=$('eo').value.trim().slice(0,4);o.c=okColor($('ec').value)}}else if(e.k==='m'){
+    const o={t,m:Math.max(0,parseFloat($('em').value)||0)};
+    const pv=$('ep').value.trim();if(pv!=='')o.p=Math.max(0,parseFloat(pv)||0);
+    if($('esp')&&$('esp').checked)o.sp=true;
+    const old=S.missions[e.i];S.missions[e.i]=o;syncDrawn(old,o);
+  }else{
+    const ot=S.msgs[e.k][e.i];S.msgs[e.k][e.i]=t;
+    if(S.note&&S.note.k===e.k&&S.note.t===ot)S.note.t=t;
+  }
+  ed=null;save();render();toast('수정됐어요')};
+function edPop(){
+  if(ed&&ed.k==='opt')return optPop();
+  if(!ed)return '';
+  const m=ed.k==='m',o=m?S.missions[ed.i]:S.msgs[ed.k][ed.i];
+  const body=m
+    ?`<label>미션 내용</label><input id='et' value="${esc(o.t)}"><div class='row'><div style='flex:1'><label>타이머(분)</label><input id='em' type='number' min='0' value='${o.m||0}'></div><div style='flex:1'><label>포인트</label><input id='ep' type='number' min='0' placeholder='기본 ${S.cfg.pp}' value='${o.p===undefined?'':o.p}'></div></div><label class='chk'><input id='esp' type='checkbox' ${o.sp?'checked':''}><span>스페셜 미션으로 지정 (일 1회 · 즉시 🎟️1 · 완수 시 포인트)</span></label>`
+    :`<label>멘트</label><textarea id='et' style='min-height:90px'>${esc(o)}</textarea>`;
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closeEd()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))'><b style='font-size:18px'>✏️ ${m?'미션':'멘트'} 수정</b>${body}<div class='row' style='margin-top:14px'><button class='b' onclick='closeEd()'>취소</button><button class='b p' onclick='edSave()'>저장</button></div></div></div>`}
+
+let dn=null;
+const defN=()=>S.g.st==='run'&&S.g.mode==='sw'?Math.max(1,S.cfg.goal-L().done-(S.cur?1:0)-(S.q?S.q.length:0)):1;
+const dnVal=()=>Math.min(20,dn===null?defN():dn);
+window.dnAdd=function(x){dn=Math.max(1,Math.min(20,dnVal()+x));render()};
+function nextQ(){if(S.q&&S.q.length){const x=S.q.shift();S.cur={t:x.t,m:x.m,p:x.p,sp:false,rem:x.rem===undefined?x.m*60000:x.rem,end:0,run:false}}}
+const dayTs=d=>new Date(d+'T00:00:00').getTime();
+function swMap(){const m={},now=Date.now();S.segs.forEach(s=>{const e=s.e||now;let d=dk(new Date(s.s)),n=0;while(n++<4000){const nx=addD(d,1),a=Math.max(s.s,dayTs(d)),b=Math.min(e,dayTs(nx));if(b>a)m[d]=(m[d]||0)+b-a;if(dayTs(nx)>=e)break;d=nx}});
+  const adj=S.adj||{};Object.keys(adj).forEach(d=>{m[d]=Math.max(0,(m[d]||0)+adj[d])});
+  return m}
+function syncDrawn(a,b){
+  const p=mPts(b);
+  if(S.cur&&S.cur.t===a.t){if(!S.cur.run&&S.cur.rem===a.m*60000)S.cur.rem=b.m*60000;S.cur.t=b.t;S.cur.m=b.m;S.cur.p=p}
+  if(S.spCur&&S.spCur.t===a.t){S.spCur.t=b.t;S.spCur.m=b.m;S.spCur.p=p}
+  (S.q||[]).forEach(x=>{if(x.t===a.t){if(x.rem===a.m*60000)delete x.rem;x.t=b.t;x.m=b.m;x.p=p}});
+  if(S.last===a.t)S.last=b.t;
+  if(S.lastSp===a.t)S.lastSp=b.t;
+}
+window.drawMore=function(){
+  if(spinning)return;
+  const pool=normalPool();
+  if(!pool.length)return toast('등록된 일반 미션이 없어요');
+  const n=dnVal(),add=[];let bag=[...pool].sort(()=>Math.random()-.5);
+  while(add.length<n){if(!bag.length)bag=[...pool].sort(()=>Math.random()-.5);add.push(bag.shift())}
+  runWheelSpin(pool,add[0],false,add.length-1,()=>{
+    S.q=(S.q||[]).concat(add.map(toDrawnObj));
+    dn=null;save();render();toast(n+'개 추가됐어요');
+  });
+};
+window.startQ=function(i){const c=S.cur,x=S.q[i];if(!c||!x)return;
+  const rem=c.run?Math.max(0,c.end-Date.now()):c.rem;
+  S.q[i]={t:c.t,m:c.m,p:c.p,sp:false,rem};
+  S.cur={t:x.t,m:x.m,p:x.p,sp:false,rem:x.rem===undefined?x.m*60000:x.rem,end:0,run:false};
+  save();render()};
+const reqMs=d=>Math.max(0,S.cfg.swh-(S.disc[d]||0))*36e5;
+
+const TIME_SHOP=[
+  {id:'disc',n:'🎟️ 잠금 요구 시간 차감권',d:'오늘 필요한 요구 시간에서 1시간을 차감해요',c:2,tk:1},
+  {id:'keep',n:'🎫 잠금 이어가기권',d:'오늘 요구 시간을 못 채워도 잠금을 이어가는 걸로 인정해요. 잠금 일수는 세지 않지만 벌칙(해제 포인트 증가)은 빠져요',c:5,tk:2}
+];
+function shop(){
+  const g=S.g,on=g.st==='run'&&g.mode==='sw',pts=curPts(),t=today(),tix=S.tickets||0;
+  const subTabs=`<div class='subnav'><button class='${shopTab==='time'?'on':''}' onclick="setShopTab('time')">⏳ 타임 상점</button><button class='${shopTab==='normal'?'on':''}' onclick="setShopTab('normal')">🛍️ 일반 상점</button></div>`;
+  const statusCard=`<div class='card'><div class='row' style='justify-content:space-between;align-items:center'><div><div class='mu'>보유 포인트</div><div class='big' style='margin:0'>${pts}P</div></div><div style='text-align:right'><div class='mu'>타임 상점 이용권</div><div class='big' style='margin:0'>🎟️ ${tix}장</div></div></div><p class='mu' style='margin-top:10px'>${on?'스탑워치 진행 중 · 해제까지 '+tgt()+'P 필요':'포인트는 누적 보유되며, 스탑워치 진행 중에는 해제 목표 포인트와 연동돼요'}<br>오늘 요구 시간 ${+(reqMs(t)/36e5).toFixed(2)}시간${S.keep[t]?' · 이어가기권 적용':''}</p></div>`;
+
+  if(shopTab==='time'){
+    const tRow=it=>{
+      const ok=pts>=it.c&&tix>=it.tk;
+      return `<li class='m' style='align-items:flex-start'><div style='flex:1'><b>${esc(it.n)}</b>${it.d?`<div class='mu'>${esc(it.d)}</div>`:''}<div class='mu'>${it.c}P + 이용권 ${it.tk}장 필요</div></div><button class='b sp' style='flex:0;min-width:68px;padding:8px 12px' ${ok?'':'disabled'} onclick="buyTime('${it.id}')">구매</button></li>`;
+    };
+    return subTabs+statusCard
+      +`<div class='card sp-card'><b>⏳ 타임 상점</b><p class='mu'>포인트와 스페셜 미션으로 얻은 타임 상점 이용권을 함께 사용해 구매해요.</p><ul>${TIME_SHOP.map(tRow).join('')}</ul></div>`
+      +buyHistory();
+  }
+
+  const row=(it,del)=>`<li class='m' style='align-items:flex-start'><div style='flex:1'><b>${esc(it.n)}</b>${it.d?`<div class='mu'>${esc(it.d)}</div>`:''}<div class='mu'>${it.c}P</div></div><span style='display:flex;gap:6px'><button class='b p' style='flex:0;min-width:64px;padding:8px 12px' ${pts>=it.c?'':'disabled'} onclick="buy('${it.id}')">구매</button>${del?`<button class='b ib' aria-label='삭제' onclick="delShop('${it.id}')">🗑️</button>`:''}</span></li>`;
+  return subTabs+statusCard
+    +`<div class='card'><b>🛍️ 일반 상점</b><ul>${S.shop.length?S.shop.map(x=>row(x,true)).join(''):`<span class='mu'>등록된 일반 상품이 없어요. 아래에서 추가해 보세요.</span>`}</ul></div>`
+    +`<div class='card'><b>상품 직접 추가</b><label>이름</label><input id='sn' placeholder='예: 간식 1개'><label>필요 포인트</label><input id='sc' type='number' min='1' placeholder='점'><button class='b p' style='width:100%;margin-top:12px' onclick='addShop()'>추가</button></div>`
+    +buyHistory();
+}
+function buyHistory(){
+  return `<div class='card'><b>구매 기록</b><ul>${S.buys.length?S.buys.slice(0,15).map(b=>{
+    const costTxt=b.tk?`-${b.c}P · -이용권 ${b.tk}장`:`-${b.c}P`;
+    return `<li class='m'><span>${esc(b.n)}</span><span class='mu'>${new Date(b.ts).toLocaleDateString('ko-KR')} · ${costTxt}</span></li>`;
+  }).join(''):`<span class='mu'>아직 없어요</span>`}</ul></div>`;
+}
+window.buyTime=function(id){
+  const it=TIME_SHOP.find(x=>x.id===id);if(!it)return;
+  if(curPts()<it.c)return toast('포인트가 부족해요');
+  if((S.tickets||0)<it.tk)return toast('타임 상점 이용권이 부족해요');
+  const d=today();
+  if(id==='disc'){if(lockedOn(d))return toast('오늘은 이미 잠금일이에요');if((S.disc[d]||0)>=S.cfg.swh)return toast('더 줄일 수 없어요');S.disc[d]=(S.disc[d]||0)+1}
+  else if(id==='keep'){if(S.keep[d])return toast('오늘은 이미 사용했어요');if(lockedOn(d))return toast('오늘은 이미 잠금일이에요');S.keep[d]=true}
+  spendPts(it.c);
+  S.tickets-=it.tk;
+  S.buys.unshift({n:it.n,c:it.c,tk:it.tk,ts:Date.now()});S.buys=S.buys.slice(0,50);
+  save();render();toast(it.n+' 사용!')};
+window.buy=function(id){
+  const it=S.shop.find(x=>x.id===id);if(!it)return;
+  if(curPts()<it.c)return toast('포인트가 부족해요');
+  spendPts(it.c);
+  S.buys.unshift({n:it.n,c:it.c,ts:Date.now()});S.buys=S.buys.slice(0,50);
+  save();render();toast(it.n+' 구매 완료!')};
+window.addShop=function(){const n=$('sn').value.trim(),c=Math.max(0,parseFloat($('sc').value)||0);if(!n||!c)return toast('이름과 포인트를 입력해 주세요');S.shop.push({id:'c'+Date.now(),n,c,d:''});save();render()};
+window.delShop=function(id){S.shop=S.shop.filter(x=>x.id!==id);save();render()};
+
+window.pick=function(f){if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{
+  const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);IMG=c.toDataURL('image/jpeg',.8);
+  try{localStorage.setItem(K+'_img',IMG)}catch(e){toast('이미지 저장 실패(용량 초과)')}save();render()};im.src=r.result};r.readAsDataURL(f)};
+window.gstart=function(){
+  if(S.tm==='sw'){
+    const n_=Date.now(),seed=S.ptsBank||0,extra=(S.spFailExtra||0);
+    S.ptsBank=0;S.spFailExtra=0;
+    S.g={st:'run',mode:'sw',run:true,acc:0,seg:n_,start:n_,pts:seed,extra,startDay:today()};
+    S.segs.push({s:n_,e:null});S.locks.push({s:today(),e:null,m:'sw'});S.checked=today();save();render();return;
+  }
+  const v=id=>Math.max(0,parseFloat($(id).value)||0),ms=v('gd')*864e5+v('gh')*36e5+v('gm')*6e4;
+  if(ms<=0)return toast('기간을 입력해 주세요');
+  S.g={st:'run',mode:'timer',end:Date.now()+ms,startDay:today()};S.locks.push({s:today(),e:null,m:'timer'});S.checked=today();save();render();
+};
+window.escape_=function(){if(S.g.mode==='sw')S.ptsBank=S.g.pts||0;S.g.st='esc';endLock(today());save();render()};
+window.greset=function(){if(S.g.mode==='sw')S.ptsBank=S.g.pts||0;S.g={st:'idle'};S.checked=null;save();render()};
+window.cfg=function(k,v){S.cfg[k]=Math.max(0,parseFloat(v)||0);save()};
+
+function buildMissionTabHtml(){
+  const c=S.cur,sp=S.spCur,l=L(),nPool=normalPool(),spPool=specialPool(),spLeft=canSpToday();
+  let out='';
+
+  if(S.note){
+    const nid='note_'+(S.note.id||0);
+    out+=`<div class="card" style="border-color:var(--${S.note.k==='ok'?'ok':'bad'})"><div class="mu">${S.note.k==='ok'?'완수':'포기'}</div><div class="big" style="margin-bottom:0">${blindHtml(nid,S.note.t,'msg')}</div></div>`;
+  }
+
+  out+=`<div class="card"><div class="mu">일반 미션 · 오늘 완수 ${l.done} / ${S.cfg.goal} · 포기 ${l.fail}${isExtra()?' · 목표 달성! 추가 미션은 포인트 ×'+S.cfg.xr:''}</div>`;
+  if(c){
+    const curTitleHtml=(privacyMode&&!revealed.has('cur_mission'))
+      ?blindHtml('cur_mission',c.t,'big')
+      :`<div class="big">${esc(c.t)}</div>`;
+    out+=`${curTitleHtml}<div class="mu">완수 시 +${ptsNow(c.p)}P${isExtra()?' (추가 미션 ×'+S.cfg.xr+')':''}</div>`;
+    if(c.m>0)out+=`<div class="clock" id="mt"></div><div class="row"><button class="b p" onclick="toggleNormal()">${c.run?'일시정지':'타이머 시작'}</button></div><div style="height:8px"></div>`;
+    out+=`<div class="row"><button class="b ok" id="bc" onclick="doneNormal()">완수</button><button class="b d" onclick="giveupNormal()">포기</button></div>`;
+    if(c.m>0)out+=`<p class="mu">타이머가 끝나야 완수할 수 있어요 (포기는 타이머 중에도 가능).</p>`;
+    out+=`<div style="border-top:1px solid var(--ln);margin-top:14px;padding-top:14px"><div class="mu" style="margin-bottom:6px">${S.q&&S.q.length?'대기 중 '+S.q.length+'개 · 누르면 먼저 수행':'대기 중인 일반 미션 없음'}</div>${S.q&&S.q.length?'<ul style="margin-bottom:12px">'+S.q.map((x,i)=>`<li class="m" role="button" tabindex="0" style="cursor:pointer" onclick="startQ(${i})" onkeydown="if(event.key==='Enter')startQ(${i})"><span>${blindHtml('q_'+i+'_'+x.t,x.t,'inline')}</span><span class="mu">${x.m?x.m+'분 ':''}${ptsNow(x.p)}P ▶</span></li>`).join('')+'</ul>':''}<div class="row" style="align-items:center;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><b style="font-size:20px;min-width:40px;text-align:center">${dnVal()}</b><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button><button class="b" onclick="drawMore()">추가 뽑기</button></div></div>`;
+  }else{
+    out+=`<div class="big">${nPool.length?'일반 미션을 뽑아 보세요':'등록된 일반 미션이 없어요'}</div><div class="row" style="align-items:center;justify-content:center;margin-bottom:12px;flex-wrap:nowrap"><button class="b ib" onclick="dnAdd(-1)" aria-label="줄이기">➖</button><div style="min-width:90px;text-align:center"><b style="font-size:28px">${dnVal()}</b><span class="mu"> 개</span></div><button class="b ib" onclick="dnAdd(1)" aria-label="늘리기">➕</button></div><button class="b p" style="width:100%" onclick="draw(false)">🎲 ${dnVal()}개 일반 돌림판 뽑기</button>${S.g.st==='run'&&S.g.mode==='sw'?`<p class="mu">오늘 남은 필요 미션 ${Math.max(0,S.cfg.goal-l.done)}개가 기본값이에요.${spLeft&&!S.spCur&&spPool.length?' 일반 돌림판에서 스페셜 미션이 나오면 한 번 더 돌려요.':''}</p>`:''}`;
+  }
+  out+=`</div>`;
+
+  out+=`<div class="card sp-card"><div class="mu"><span class="badge-sp">스페셜</span>오늘 ${l.spDone||0}/1회 · 보유 이용권 🎟️ ${S.tickets||0}장 · 필수 미션 수에는 포함되지 않아요</div>`;
+  if(sp){
+    const rem=spRemMs(),ready=rem<=0;
+    const spTitleHtml=(privacyMode&&!revealed.has('sp_mission'))
+      ?blindHtml('sp_mission',sp.t,'big')
+      :`<div class="big"><span class="badge-sp">스페셜</span>${esc(sp.t)}</div>`;
+    out+=`${spTitleHtml}`;
+    out+=`<div class="mu">할당 시 🎟️1장 지급 완료 · 완수 시 +${sp.p}P 지급 · 포기 시 해제 요구 포인트 +${SP_FAIL_PENALTY_PTS}점</div>`;
+    out+=`<div class="clock sp-clock" id="spt">${ready?'00:00:00 (판정 가능)':fmt(rem)}</div>`;
+    out+=`<div class="row"><button class="b ok" id="bsc" ${ready?'':'disabled'} onclick="doneSp()">완수</button><button class="b d" id="bsf" onclick="giveupSp()">포기</button></div>`;
+    out+=`<p class="mu" id="sphint">${ready?'24시간이 지났어요! 완수 또는 포기를 선택해 주세요.':'24시간 타이머가 지나면 완수 가능 (포기는 타이머 중에도 가능).'}</p>`;
+  }else{
+    out+=`<div class="big" style="margin-bottom:6px">${spLeft?(spPool.length?'스페셜 미션 도전':'등록된 스페셜 미션이 없어요'):'오늘 스페셜 미션을 뽑았어요'}</div>`;
+    out+=`<p class="mu" style="margin-top:0">할당 시 즉시 24시간 타이머 시작 &amp; 🎟️1장 지급, 완수 시 +포인트 지급 · 포기 시 해제 요구 포인트 +${SP_FAIL_PENALTY_PTS}점.</p>`;
+    out+=`<button class="b sp" style="width:100%" ${spLeft&&spPool.length>0?'':'disabled'} onclick="draw(true)">🔥 ${spLeft?'스페셜 돌림판 뽑기 (24h 시작)':'오늘 스페셜 완료 (내일 다시 가능)'}</button>`;
+  }
+  out+=`</div>`;
+
+  return out;
+}
+
+window.setTab=function(k){
+  if(k==='l'&&privacyMode){
+    return toast('프라이버시 모드에서는 등록 탭을 사용할 수 없어요');
+  }
+  if(k==='c'&&privacyMode&&tab!=='c'){warn={ic:'🔒',t:'프라이버시 모드가 켜져 있어요',m:'달력에는 비고와 개인 기록이 표시될 수 있어요. 주변에 다른 사람이 없는지 확인하고 계속할까요?',ok:'달력 열기',fn:'enterCal'};render();return}
+  tab=k;pop=false;cdDay=null;render();
+};
+window.setShopTab=function(k){shopTab=k;render()};
+window.setTm=function(m){S.tm=m;save();render()};
+
+function render(){
+  const nav=$('nav'),v=$('v');
+  if(!nav||!v)return;
+  syncPrivBtn();
+  const tabs=[['t','타임'],['d','미션'],['l','등록'],['c','달력'],['h','상점'],['s','설정']];
+  nav.innerHTML=tabs.map(([k,n])=>{
+    const dis=(k==='l'&&privacyMode)?' disabled':'';
+    return `<button class="${tab===k?'on':''}"${dis} onclick="setTab('${k}')">${n}</button>`;
+  }).join('');
+
+  const l=L(),spCount=specialPool().length;
+  let h='';
+  if(tab==='d'){
+    h+=buildMissionTabHtml();
+  }
+  if(tab==='l'){
+    h+=`<div class="card"><b>미션 ${S.missions.length}개 (일반 ${normalPool().length}개 · 스페셜 ${spCount}개)</b><ul>`+S.missions.map((m,i)=>`<li class="m"><span>${m.sp?'<span class="badge-sp">스페셜</span>':''}${esc(m.t)} <span class="mu">${m.m?m.m+'분':''}${m.p!==undefined?' '+m.p+'P':''}${m.sp?' · 24h · 즉시 🎟️1 · 완수 +P':''}</span></span><span style="display:flex;gap:6px"><button class="b ib" aria-label="수정" onclick="edOpen('m',${i})">✏️</button><button class="b ib" aria-label="삭제" onclick="del(${i})">🗑️</button></span></li>`).join('')+`</ul></div>
+    <div class="card"><b>텍스트로 일괄 추가</b><p class="mu">한 줄에 미션 하나. 형식: 내용 | 분 | 포인트 | 스페셜여부 (뒤 항목은 생략 가능).</p><p class="mu">스페셜 여부 칸에 <b>스페셜</b> 또는 <b>special</b> 입력 시 스페셜 미션으로 등록돼요.</p>
+    <pre>물 한 잔 마시기\n스쿼트 30개 | 5\n책 읽기 | 20 | 3\n심화 과제 완수 | 30 | 5 | 스페셜</pre><textarea id="bt" placeholder="미션 내용 | 분 | 포인트 | 스페셜"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="bulk()">추가</button></div>
+    ${msgBox('ok','완수')}${msgBox('bad','포기')}`;
+  }
+  if(tab==='t'){
+    h+=`<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="mu">누적 잠금 일수</span><b id="ld" style="font-size:20px">${lockDays()}일</b></div>`;
+    const g=S.g;
+    if(g.st==='idle'){
+      h+=`<div class="card"><div class="row" style="margin-bottom:10px"><button class="b ${S.tm==='sw'?'':'p'}" onclick="setTm('timer')">타이머</button><button class="b ${S.tm==='sw'?'p':''}" onclick="setTm('sw')">스탑워치</button></div>${S.tm==='sw'?`<p class="mu">0부터 시간이 흐르고, 미션을 완수해 목표 ${tgt()}포인트를 모으면 해제돼요. 하루 동안 ${S.cfg.swh}시간 이상 돌아가면 그 날이 잠금일이 돼요(일시정지한 시간은 빼요, 직접 추가한 시간은 포함). 하루 목표를 못 채웠는데 그날이 잠금일도 아니면 해제 포인트가 ${S.cfg.swp}점 늘어나요. 미션을 포기하면 ${S.cfg.swf}점 늘어나요.</p>`:''}<div class="g3"${S.tm==='sw'?' style="display:none"':''}><div><label>일</label><input id="gd" type="number" min="0" value="1"></div><div><label>시간</label><input id="gh" type="number" min="0" value="0"></div><div><label>분</label><input id="gm" type="number" min="0" value="0"></div></div>
+      <label>끝났을 때 보여줄 이미지</label><input type="file" accept="image/*" onchange="pick(this.files[0])">${IMG?`<img class="pv" src="${IMG}" alt="">`:''}
+      <div style="height:14px"></div><button class="b p" style="width:100%" onclick="gstart()">${S.tm==='sw'?'스탑워치 시작':'타이머 시작'}</button></div>`;
+    }else if(g.st==='run'){
+      h+=`<div class="card"><div class="mu">${g.mode==='sw'?'경과 시간':'남은 시간'}</div><div class="clock" id="gt"></div>${g.mode==='sw'?`<div class="mu" id="gs"></div><div class="mu" id="gp"></div><div style="height:8px;background:var(--ln);border-radius:99px;margin:8px 0 12px"><div id="gb" style="height:8px;width:0;background:var(--gr);border-radius:99px;transition:width .4s"></div></div><p class="mu">미션을 완수해 포인트를 모으면 해제돼요. 앱을 닫아도 시간은 계속 흘러가요.</p><div class="row"><button class="b p" onclick="swToggle()">${g.run?'일시정지':'다시 시작'}</button></div><label>시간 직접 추가 (음수는 빼기 · 오늘 잠금 시간에도 반영)</label><div class="row"><input id="ah" type="number" placeholder="시간" style="flex:1"><input id="am" type="number" placeholder="분" style="flex:1"><button class="b" style="flex:0" onclick="swAdd()">추가</button></div><div style="height:12px"></div>`:`<p class="mu">포기·미수행 시 기간이 늘어나요. 앱을 닫아도 계속 흘러가요.</p>`}<button class="b d" style="width:100%" onclick="escape_()">비상 탈출 (이미지 보기)</button></div>`;
+    }else{
+      h+=`<div class="card"><div class="big">${g.st==='done'?(g.mode==='sw'?'포인트 달성! 해제!':'타이머 종료!'):'비상 탈출'}</div>${IMG?`<img class="pv" src="${IMG}" alt="">`:'<p class="mu">등록된 이미지가 없어요.</p>'}<div style="height:14px"></div><button class="b" style="width:100%" onclick="greset()">초기화</button></div>`;
+    }
+  }
+  if(tab==='h')h+=shop();
+  if(tab==='c')h+=calHead()+(calTab==='lock'?cal():custCal());
+  if(tab==='s'){
+    const f=(k,n,u)=>`<label>${n}</label><input type="number" min="0" step="any" value="${S.cfg[k]}" onchange="cfg('${k}',this.value)"><div class="mu">${u}</div>`;
+    h+=`<div class="card">${f('goal','하루 클리어 목표 미션 수 (일반 미션 기준)','개')}${f('xr','목표 달성 후 추가 미션 포인트 배율','배 (오늘 목표 미션 수를 채운 뒤 완수한 일반 미션의 포인트에 곱해요, 기본 0.5)')}${f('pen','포기·실패 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('dpen','일일 미수행 벌칙 기간 (타이머 전용)','시간 (전체 타이머에 추가)')}${f('thr','벌칙이 붙는 하루 미수행 개수 (타이머 전용)','개 이상 못 하면 하루 지났을 때 벌칙')}${f('pp','미션당 기본 포인트','점 (미션에 포인트가 따로 없을 때)')}${f('target','스탑워치: 기본 해제 목표 포인트','점 이상 모으면 해제 (스페셜 포기 시 +10점)')}${f('swh','스탑워치: 잠금일 인정 시간','시간 이상 스탑워치가 돌아간 날은 잠금 (일시정지한 시간은 제외, 직접 추가한 시간은 포함)')}${f('swp','스탑워치: 잠금 미인정 시 증가 포인트','점 (그날 완수 수가 하루 목표에 못 미치고 잠금일도 아니면 해제 필요 포인트에 더해져요)')}${f('swf','스탑워치: 일반 미션 포기 시 증가 포인트','점 (포기할 때마다 해제 필요 포인트에 더해져요)')}</div>
+    <div class="card"><b>미션 내보내기</b><p class="mu">등록 탭의 일괄 추가와 같은 형식으로 복사돼요.</p><button class="b p" style="width:100%" onclick="exp()">전체 복사</button><textarea id="ex" readonly style="margin-top:8px">${esc(expTxt())}</textarea></div>
+    <div class="card"><b>포기 카운트</b><p class="mu">오늘 포기 ${l.fail}회 · 날짜가 바뀔 때마다 자동으로 0부터 다시 세요.</p><button class="b d" style="width:100%" onclick="resetFail()">오늘 포기 카운트 초기화</button></div>
+    <div class="card"><b>기기 간 이어하기</b><p class="mu">GitHub 토큰(gist 권한만)으로 비공개 Gist에 자동 동기화해요. 새 기기에서는 같은 토큰과 Gist ID를 넣고 연결하세요. ID를 비우고 연결하면 새로 만들어요.</p>
+    <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
+    <label>Gist ID</label><input id="si" value="${esc(SY.id||'')}">
+    <div class="row" style="margin-top:10px"><button class="b p" onclick="syncOn()">연결</button><button class="b" onclick="syncPush()">지금 올리기</button></div><div class="mu" id="sy" style="margin-top:6px">${esc(SY.msg||'')}</div>
+    <label>백업 파일</label><div class="row"><button class="b" onclick="bkSave()">파일 저장</button><button class="b" onclick="openBf()">파일 불러오기</button><input id="bf" type="file" accept=".json" hidden onchange="bkLoad(this.files[0])"></div></div>`;
+  }
+  v.innerHTML=h+edPop()+warnPop();
+  tick();
+}
+
+function tick(){
+  const n=Date.now(),g=S.g,l=L(),pts=curPts(),tix=S.tickets||0;
+  if($('ld'))$('ld').textContent=lockDays()+'일';
+
+  let timePart='타이머 꺼짐';
+  if(g.st==='run'){
+    if(g.mode==='sw'){
+      const e=swEl(),p=g.pts||0;
+      timePart=(g.run?'⏱ ':'⏸ ')+fmt(e);
+      if($('gt'))$('gt').textContent=fmt(e);
+      if($('gs'))$('gs').textContent=swLockTxt(n);
+      if($('gp'))$('gp').textContent=p+' / '+tgt()+' P'+(g.extra?' (누적 추가 +'+g.extra+')':'');
+      if($('gb'))$('gb').style.width=Math.min(100,p/tgt()*100)+'%';
+    }else{
+      if(n>=g.end){g.st='done';endLock(dk(new Date(g.end)));save();tab='t';render();return}
+      checkDays();
+      timePart='⏳ '+fmt(g.end-n);
+      if($('gt'))$('gt').textContent=fmt(g.end-n);
+    }
+  }else if(g.st!=='idle'){
+    timePart='종료';
+  }
+  if($('hc')){
+    const missionPart='미션 '+l.done+'/'+S.cfg.goal;
+    const resPart=pts+'P · 🎟️'+tix;
+    $('hc').innerHTML=esc(timePart)+' · '+esc(missionPart)+'<br>'+esc(resPart);
+  }
+
+  const c=S.cur;
+  if(c&&c.m>0){
+    if(c.run&&n>=c.end){c.run=false;c.rem=0;save();render();return}
+    const r=remObj(c);if($('mt'))$('mt').textContent=fmt(r);
+    if($('bc'))$('bc').disabled=r>0;
+  }
+
+  const sp=S.spCur;
+  if(sp){
+    const rem=spRemMs(),ready=rem<=0;
+    if($('spt'))$('spt').textContent=ready?'00:00:00 (완수 가능)':fmt(rem);
+    if($('bsc'))$('bsc').disabled=!ready;
+    if($('bsf'))$('bsf').disabled=false;
+    if($('sphint'))$('sphint').textContent=ready?'24시간이 지났어요! 완수 또는 포기를 선택해 주세요.':'24시간 타이머가 지나면 완수 가능 (포기는 타이머 중에도 가능).';
+  }
+}
+
+fix();
+render();
+setInterval(tick,500);
+pull();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+})();
+</script>
+</body>
+</html>
