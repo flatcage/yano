@@ -529,7 +529,7 @@ window.setCalTab=function(id){calTab=id;cdDay=null;render()};
 window.addCal=function(){const c={id:'k'+Date.now(),name:'새 달력',opts:[],marks:{}};S.cals.push(c);calTab=c.id;save();render();toast('새 달력을 만들었어요. 아래에서 이름과 항목을 설정해 주세요')};
 window.renCal=function(v){const c=curCal();if(!c)return;c.name=v.trim()||'달력';save();const b=document.querySelector('.subnav button.on');if(b)b.textContent=c.name};
 window.askDelCal=function(){const c=curCal();if(!c)return;warn={ic:'🗑️',t:'달력 삭제',m:'“'+c.name+'” 달력과 모든 표시 기록이 삭제돼요.',ok:'삭제',d:true,fn:'delCal',arg:c.id};render()};
-const RESET_ITEMS=[['m','미션 목록'],['p','진행·대기 중인 미션'],['r','타이머·잠금 기록·달력'],['pt','포인트·이용권'],['sh','상점 상품·구매 기록'],['ms','완수·포기 멘트'],['cfg','설정값'],['img','종료 이미지'],['sy','동기화 연결 (Gist 데이터는 유지)']];
+const RESET_ITEMS=[['m','미션 목록'],['p','진행·대기 중인 미션'],['sp','스페셜 미션·일일 제한·티켓'],['r','타이머·잠금 기록·달력'],['pt','포인트·이용권'],['sh','상점 상품·구매 기록'],['ms','완수·포기 멘트'],['cfg','설정값'],['img','종료 이미지'],['sy','동기화 연결 (Gist 데이터는 유지)']];
 window.askReset=function(){warn={ic:'⚠️',t:'초기화할 항목 선택',m:'되돌릴 수 없어요. 동기화를 연결한 채 지우면 Gist에도 반영돼요.',ok:'선택 삭제',d:true,fn:'reset',body:'<div style="text-align:left;margin-bottom:14px"><label class="chk"><input type="checkbox" onchange="document.querySelectorAll(\'.rs\').forEach(c=>c.checked=this.checked)"><span>전체 선택</span></label><hr style="border:0;border-top:1px solid var(--ln)">'+RESET_ITEMS.map(([k,n])=>`<label class="chk"><input type="checkbox" class="rs" value="${k}"><span>${n}</span></label>`).join('')+'</div>'};render()};
 function doReset(k){
   const has=x=>k.includes(x);
@@ -541,6 +541,7 @@ function doReset(k){
   if(has('pt')){S.ptsBank=0;S.tickets=0;S.spFailExtra=0;if(S.g.st==='run'){S.g.pts=0;S.g.extra=0}}
   if(has('m')){S.missions=[];delete S.last;delete S.lastSp}
   if(has('p')){S.cur=null;S.spCur=null;S.q=[]}
+  if(has('sp')){S.spCur=null;Object.values(S.log||{}).forEach(x=>{x.spDone=0});S.tickets=0}
   if(has('sh')){S.shop=[];S.buys=[]}
   if(has('ms')){S.msgs={ok:[],bad:[]};S.note=null}
   if(has('cfg'))S.cfg={};
