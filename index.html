@@ -108,6 +108,7 @@ pre{background:var(--bg);border-radius:8px;padding:10px;font-size:13px;overflow-
 const K='mission_rand_v1',$=id=>document.getElementById(id);
 const SP_DURATION_MS=24*3600000;
 const SP_FAIL_PENALTY_PTS=10;
+const SP_WEIGHT=1.5;
 
 let S,IMG='',tab='t',shopTab='time',spinning=false,wheelDeg=0;
 let privacyMode=false;
@@ -221,12 +222,12 @@ function buildConic(count,isSp){
   return 'conic-gradient('+stops.join(',')+')';
 }
 
-function runWheelSpin(candidates,picked,isSp,extraCount,onFinish){
+function runWheelSpin(candidates,picked,isSp,extraCount,onFinish,seq){
   if(spinning)return;
   spinning=true;
   const ov=$('wheelOverlay'),box=$('wheelBox'),disc=$('wheelDisc'),icon=$('wheelIcon'),tag=$('wheelTag'),title=$('wheelTitle'),sub=$('wheelSub');
   box.classList.toggle('sp-mode',!!isSp);
-  tag.textContent=isSp?'🔥 스페셜 미션 돌림판':'🎯 일반 미션 돌림판';
+  tag.textContent=(isSp?'🔥 스페셜 미션 돌림판':'🎯 일반 미션 돌림판')+(seq?' ('+seq.i+'/'+seq.n+')':'');
   icon.textContent=isSp?'🔥':'🎲';
   disc.style.background=buildConic(candidates.length,!!isSp);
 
@@ -264,12 +265,17 @@ function runWheelSpin(candidates,picked,isSp,extraCount,onFinish){
     title.textContent=maskTitle(picked.t);
     sub.textContent=(isSp?'24시간 타이머 시작 · 즉시 +🎟️1 · 완수 시 +'+mPts(picked)+'P':(picked.m?picked.m+'분 · ':'')+ptsNow(mPts(picked))+'P')+(extraCount>0?' (외 '+extraCount+'개 대기)':'');
     setTimeout(()=>{
-      ov.classList.remove('on');
-      ov.setAttribute('aria-hidden','true');
+      if(!seq||seq.i===seq.n){ov.classList.remove('on');ov.setAttribute('aria-hidden','true')}
       spinning=false;
       onFinish();
     },480);
   },1380);
+}
+
+function spinSeq(pool,list,onFinish,i=0){
+  runWheelSpin(pool,list[i],false,0,()=>{
+    if(i+1<list.length)spinSeq(pool,list,onFinish,i+1);else onFinish();
+  },list.length>1?{i:i+1,n:list.length}:null);
 }
 
 function startSpecial(m){
@@ -291,8 +297,8 @@ function normalSpin(n,first,wheelPool){
     if(!bag.length)bag=[...pool].sort(()=>Math.random()-.5);
     lst.push(bag.shift());
   }
-  const m=lst.shift();
-  runWheelSpin(wheelPool||pool,m,false,lst.length,()=>{
+  const all=lst.slice(),m=lst.shift();
+  spinSeq(wheelPool||pool,all,()=>{
     S.q=lst.map(toDrawnObj);
     S.last=m.t;dn=null;
     S.note=null;
@@ -325,7 +331,9 @@ window.draw=function(isSpecial){
   if(!pool.length)return toast('등록된 일반 미션이 없어요');
   const n=dnVal();
   let p=pool;if(p.length>1&&S.last)p=p.filter(x=>x.t!==S.last);
-  const first=p[Math.floor(Math.random()*p.length)];
+  const w=x=>x.sp?SP_WEIGHT:1;
+  let roll=Math.random()*p.reduce((a,x)=>a+w(x),0);
+  const first=p.find(x=>(roll-=w(x))<0)||p[p.length-1];
   if(first.sp){
     runWheelSpin(pool,first,true,0,()=>{
       startSpecial(first);
@@ -381,12 +389,18 @@ window.giveupSp=function(){
 window.del=function(i){S.missions.splice(i,1);save();render()};
 window.bulk=function(){
   const lines=$('bt').value.split('\n').map(x=>x.trim()).filter(Boolean);let n=0;
+  const all=$('bsp').checked;
   lines.forEach(l=>{
-    const a=l.split('|').map(x=>x.trim());
-    let t=a[0],m=Math.max(0,parseFloat(a[1])||0);
-    let p=a[2]!==undefined&&a[2]!==''?Math.max(0,parseFloat(a[2])||0):undefined;
-    const flag=(a[3]||'').toLowerCase();
-    const sp=['1','true','y','yes','스페셜','special','sp'].includes(flag);
+    const a=l.split(/[|｜]/).map(x=>x.trim());
+    const isSp=x=>/^[\[(]?\s*(스페셜(\s*미션)?|special|sp|y|yes|true)\s*[\])]?$/i.test(x);
+    let t=a.shift(),sp=all;
+    const tag=/^[\[(]\s*(스페셜|special|sp)\s*[\])]\s*/i;
+    if(tag.test(t)){t=t.replace(tag,'');sp=true}
+    if(a.some(isSp))sp=true;
+    if(a[2]==='1')sp=true;
+    const rest=a.filter(x=>!isSp(x));
+    const m=Math.max(0,parseFloat(rest[0])||0);
+    const p=rest[1]!==undefined&&rest[1]!==''?Math.max(0,parseFloat(rest[1])||0):undefined;
     if(t){
       const item={t,m};
       if(p!==undefined)item.p=p;
@@ -511,8 +525,26 @@ window.setCalTab=function(id){calTab=id;cdDay=null;render()};
 window.addCal=function(){const c={id:'k'+Date.now(),name:'새 달력',opts:[],marks:{}};S.cals.push(c);calTab=c.id;save();render();toast('새 달력을 만들었어요. 아래에서 이름과 항목을 설정해 주세요')};
 window.renCal=function(v){const c=curCal();if(!c)return;c.name=v.trim()||'달력';save();const b=document.querySelector('.subnav button.on');if(b)b.textContent=c.name};
 window.askDelCal=function(){const c=curCal();if(!c)return;warn={ic:'🗑️',t:'달력 삭제',m:'“'+c.name+'” 달력과 모든 표시 기록이 삭제돼요.',ok:'삭제',d:true,fn:'delCal',arg:c.id};render()};
+const RESET_ITEMS=[['m','미션 목록'],['p','진행·대기 중인 미션'],['r','타이머·잠금 기록·달력'],['pt','포인트·이용권'],['sh','상점 상품·구매 기록'],['ms','완수·포기 멘트'],['cfg','설정값'],['img','종료 이미지'],['sy','동기화 연결 (Gist 데이터는 유지)']];
+window.askReset=function(){warn={ic:'⚠️',t:'초기화할 항목 선택',m:'되돌릴 수 없어요. 동기화를 연결한 채 지우면 Gist에도 반영돼요.',ok:'선택 삭제',d:true,fn:'reset',body:'<div style="text-align:left;margin-bottom:14px"><label class="chk"><input type="checkbox" onchange="document.querySelectorAll(\'.rs\').forEach(c=>c.checked=this.checked)"><span>전체 선택</span></label><hr style="border:0;border-top:1px solid var(--ln)">'+RESET_ITEMS.map(([k,n])=>`<label class="chk"><input type="checkbox" class="rs" value="${k}"><span>${n}</span></label>`).join('')+'</div>'};render()};
+function doReset(k){
+  const has=x=>k.includes(x);
+  if(has('sy')){clearTimeout(pt);SY={};localStorage.removeItem(K+'_sync')}
+  if(has('r')){
+    if(S.g.st==='run'&&S.g.mode==='sw'){S.ptsBank=S.g.pts||0;S.spFailExtra=S.g.extra||0}
+    Object.assign(S,{g:{st:'idle'},checked:null,locks:[],segs:[],adj:{},disc:{},keep:{},log:{},notes:{},cals:[]});calTab='lock';
+  }
+  if(has('pt')){S.ptsBank=0;S.tickets=0;S.spFailExtra=0;if(S.g.st==='run'){S.g.pts=0;S.g.extra=0}}
+  if(has('m')){S.missions=[];delete S.last;delete S.lastSp}
+  if(has('p')){S.cur=null;S.spCur=null;S.q=[]}
+  if(has('sh')){S.shop=[];S.buys=[]}
+  if(has('ms')){S.msgs={ok:[],bad:[]};S.note=null}
+  if(has('cfg'))S.cfg={};
+  if(has('img')){IMG='';localStorage.removeItem(K+'_img')}
+  dn=null;fix();save();toast('선택한 항목을 초기화했어요');
+}
 window.closeWarn=function(){warn=null;render()};
-window.okWarn=function(){const w=warn;warn=null;if(w&&w.fn==='enterCal'){tab='c';pop=false}else if(w&&w.fn==='delCal'){S.cals=S.cals.filter(x=>x.id!==w.arg);calTab='lock';cdDay=null;save();toast('달력을 삭제했어요')}render()};
+window.okWarn=function(){const rs=[...document.querySelectorAll('.rs:checked')].map(c=>c.value);if(warn&&warn.fn==='reset'&&!rs.length)return toast('항목을 골라 주세요');const w=warn;warn=null;if(w&&w.fn==='reset')doReset(rs);if(w&&w.fn==='enterCal'){tab='c';pop=false}else if(w&&w.fn==='delCal'){S.cals=S.cals.filter(x=>x.id!==w.arg);calTab='lock';cdDay=null;save();toast('달력을 삭제했어요')}render()};
 window.openCd=function(k){cdDay=k;dd=true;render()};
 window.closeCd=function(){cdDay=null;render()};
 window.toggleDd=function(){dd=!dd;render()};
@@ -540,7 +572,7 @@ function optPop(){
   return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closeEd()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))'><b style='font-size:18px'>✏️ 항목 수정</b><label>이름</label><input id='et' value="${esc(o.n)}"><div class='row'><div style='flex:1'><label>이모지</label><input id='eo' value="${esc(o.e||'')}" maxlength='4'></div><div style='flex:1'><label>색상</label><input id='ec' type='color' value='${okColor(o.c)}' style='padding:2px;height:46px'></div></div><div class='row' style='margin-top:14px'><button class='b' onclick='closeEd()'>취소</button><button class='b p' onclick='edSave()'>저장</button></div></div></div>`}
 function warnPop(){
   if(!warn)return '';
-  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60'><div class='card' style='width:100%;max-width:380px;margin:0;text-align:center'><div style='font-size:36px'>${warn.ic||'⚠️'}</div><b style='font-size:18px'>${esc(warn.t)}</b><p class='mu'>${esc(warn.m)}</p><div class='row'><button class='b' onclick='closeWarn()'>취소</button><button class='b ${warn.d?'d':'p'}' onclick='okWarn()'>${esc(warn.ok||'계속')}</button></div></div></div>`}
+  return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60'><div class='card' style='width:100%;max-width:380px;margin:0;text-align:center;max-height:100%;overflow:auto'><div style='font-size:36px'>${warn.ic||'⚠️'}</div><b style='font-size:18px'>${esc(warn.t)}</b><p class='mu'>${esc(warn.m)}</p>${warn.body||''}<div class='row'><button class='b' onclick='closeWarn()'>취소</button><button class='b ${warn.d?'d':'p'}' onclick='okWarn()'>${esc(warn.ok||'계속')}</button></div></div></div>`}
 let ed=null;
 function swLockTxt(){const thr=reqMs(today()),got=swMap()[today()]||0;if(S.keep[today()]&&!lockedOn(today()))return '🎫 이어가기권 적용 중 · 오늘 누적 '+fmt(got)+' / 요구 '+fmt(thr);
   if(lockedOn(today()))return '🔒 오늘은 이미 잠금일이에요'+' · 오늘 누적 '+fmt(got);
@@ -558,12 +590,21 @@ window.edSave=function(){const e=ed,t=$('et').value.trim();if(!t)return toast('�
     if(S.note&&S.note.k===e.k&&S.note.t===ot)S.note.t=t;
   }
   ed=null;save();render();toast('수정됐어요')};
+window.addN=function(){
+  const i=ed.i,n=Math.max(1,Math.min(99,parseInt($('en').value,10)||1));
+  edSave();if(ed)return;
+  const m=S.missions[i];
+  if(m.sp)return toast('스페셜 미션은 여러 개 넣을 수 없어요');
+  S.q=(S.q||[]).concat(Array.from({length:n},()=>toDrawnObj(m)));
+  if(!S.cur)nextQ();
+  dn=null;save();render();toast(n+'개 넣었어요. 미션 탭에서 확인해 주세요');
+};
 function edPop(){
   if(ed&&ed.k==='opt')return optPop();
   if(!ed)return '';
   const m=ed.k==='m',o=m?S.missions[ed.i]:S.msgs[ed.k][ed.i];
   const body=m
-    ?`<label>미션 내용</label><input id='et' value="${esc(o.t)}"><div class='row'><div style='flex:1'><label>타이머(분)</label><input id='em' type='number' min='0' value='${o.m||0}'></div><div style='flex:1'><label>포인트</label><input id='ep' type='number' min='0' placeholder='기본 ${S.cfg.pp}' value='${o.p===undefined?'':o.p}'></div></div><label class='chk'><input id='esp' type='checkbox' ${o.sp?'checked':''}><span>스페셜 미션으로 지정 (일 1회 · 즉시 🎟️1 · 완수 시 포인트)</span></label>`
+    ?`<label>미션 내용</label><input id='et' value="${esc(o.t)}"><div class='row'><div style='flex:1'><label>타이머(분)</label><input id='em' type='number' min='0' value='${o.m||0}'></div><div style='flex:1'><label>포인트</label><input id='ep' type='number' min='0' placeholder='기본 ${S.cfg.pp}' value='${o.p===undefined?'':o.p}'></div></div><label class='chk'><input id='esp' type='checkbox' ${o.sp?'checked':''}><span>스페셜 미션으로 지정 (일 1회 · 즉시 🎟️1 · 완수 시 포인트)</span></label>${o.sp?'':`<label>이 미션 n개 바로 넣기</label><div class='row' style='flex-wrap:nowrap'><input id='en' type='number' min='1' max='99' value='1'><button class='b' style='flex:0 0 auto' onclick='addN()'>넣기</button></div>`}`
     :`<label>멘트</label><textarea id='et' style='min-height:90px'>${esc(o)}</textarea>`;
   return `<div style='position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20' onclick='if(event.target===this)closeEd()'><div class='card' style='width:100%;max-width:560px;margin:0;border-radius:20px 20px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))'><b style='font-size:18px'>✏️ ${m?'미션':'멘트'} 수정</b>${body}<div class='row' style='margin-top:14px'><button class='b' onclick='closeEd()'>취소</button><button class='b p' onclick='edSave()'>저장</button></div></div></div>`}
 
@@ -590,7 +631,7 @@ window.drawMore=function(){
   if(!pool.length)return toast('등록된 일반 미션이 없어요');
   const n=dnVal(),add=[];let bag=[...pool].sort(()=>Math.random()-.5);
   while(add.length<n){if(!bag.length)bag=[...pool].sort(()=>Math.random()-.5);add.push(bag.shift())}
-  runWheelSpin(pool,add[0],false,add.length-1,()=>{
+  spinSeq(pool,add,()=>{
     S.q=(S.q||[]).concat(add.map(toDrawnObj));
     dn=null;save();render();toast(n+'개 추가됐어요');
   });
@@ -743,9 +784,9 @@ function render(){
     h+=buildMissionTabHtml();
   }
   if(tab==='l'){
-    h+=`<div class="card"><b>미션 ${S.missions.length}개 (일반 ${normalPool().length}개 · 스페셜 ${spCount}개)</b><ul>`+S.missions.map((m,i)=>`<li class="m"><span>${m.sp?'<span class="badge-sp">스페셜</span>':''}${esc(m.t)} <span class="mu">${m.m?m.m+'분':''}${m.p!==undefined?' '+m.p+'P':''}${m.sp?' · 24h · 즉시 🎟️1 · 완수 +P':''}</span></span><span style="display:flex;gap:6px"><button class="b ib" aria-label="수정" onclick="edOpen('m',${i})">✏️</button><button class="b ib" aria-label="삭제" onclick="del(${i})">🗑️</button></span></li>`).join('')+`</ul></div>
-    <div class="card"><b>텍스트로 일괄 추가</b><p class="mu">한 줄에 미션 하나. 형식: 내용 | 분 | 포인트 | 스페셜여부 (뒤 항목은 생략 가능).</p><p class="mu">스페셜 여부 칸에 <b>스페셜</b> 또는 <b>special</b> 입력 시 스페셜 미션으로 등록돼요.</p>
-    <pre>물 한 잔 마시기\n스쿼트 30개 | 5\n책 읽기 | 20 | 3\n심화 과제 완수 | 30 | 5 | 스페셜</pre><textarea id="bt" placeholder="미션 내용 | 분 | 포인트 | 스페셜"></textarea><div style="height:8px"></div><button class="b p" style="width:100%" onclick="bulk()">추가</button></div>
+    h+=`<div class="card"><b>미션 ${S.missions.length}개 (일반 ${normalPool().length}개 · 스페셜 ${spCount}개)</b><ul>`+S.missions.map((m,i)=>`<li class="m"><span role="button" tabindex="0" style="flex:1;cursor:pointer" onclick="edOpen('m',${i})" onkeydown="if(event.key==='Enter')edOpen('m',${i})">${m.sp?'<span class="badge-sp">스페셜</span>':''}${esc(m.t)} <span class="mu">${m.m?m.m+'분':''}${m.p!==undefined?' '+m.p+'P':''}${m.sp?' · 24h · 즉시 🎟️1 · 완수 +P':''}</span></span><span style="display:flex;gap:6px"><button class="b ib" aria-label="수정" onclick="edOpen('m',${i})">✏️</button><button class="b ib" aria-label="삭제" onclick="del(${i})">🗑️</button></span></li>`).join('')+`</ul></div>
+    <div class="card"><b>텍스트로 일괄 추가</b><p class="mu">한 줄에 미션 하나. 형식: 내용 | 분 | 포인트 | 스페셜여부 (뒤 항목은 생략 가능).</p><p class="mu">어느 칸이든 <b>스페셜</b> 또는 <b>special</b>을 넣으면 스페셜 미션으로 등록돼요.</p>
+    <pre>물 한 잔 마시기\n스쿼트 30개 | 5\n책 읽기 | 20 | 3\n심화 과제 완수 | 30 | 5 | 스페셜</pre><textarea id="bt" placeholder="미션 내용 | 분 | 포인트 | 스페셜"></textarea><label class="chk"><input id="bsp" type="checkbox"><span>이번에 추가하는 미션 전부 스페셜로</span></label><div style="height:8px"></div><button class="b p" style="width:100%" onclick="bulk()">추가</button></div>
     ${msgBox('ok','완수')}${msgBox('bad','포기')}`;
   }
   if(tab==='t'){
@@ -772,7 +813,8 @@ function render(){
     <label>GitHub 토큰</label><input id="sk" type="password" autocomplete="off" value="${esc(SY.token||'')}">
     <label>Gist ID</label><input id="si" value="${esc(SY.id||'')}">
     <div class="row" style="margin-top:10px"><button class="b p" onclick="syncOn()">연결</button><button class="b" onclick="syncPush()">지금 올리기</button></div><div class="mu" id="sy" style="margin-top:6px">${esc(SY.msg||'')}</div>
-    <label>백업 파일</label><div class="row"><button class="b" onclick="bkSave()">파일 저장</button><button class="b" onclick="openBf()">파일 불러오기</button><input id="bf" type="file" accept=".json" hidden onchange="bkLoad(this.files[0])"></div></div>`;
+    <label>백업 파일</label><div class="row"><button class="b" onclick="bkSave()">파일 저장</button><button class="b" onclick="openBf()">파일 불러오기</button><input id="bf" type="file" accept=".json" hidden onchange="bkLoad(this.files[0])"></div></div>
+    <div class="card"><b>초기화</b><p class="mu">지울 항목을 골라서 초기화해요.</p><button class="b d" style="width:100%" onclick="askReset()">항목 골라 초기화</button></div>`;
   }
   v.innerHTML=h+edPop()+warnPop();
   tick();
